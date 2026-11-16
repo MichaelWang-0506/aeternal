@@ -190,6 +190,30 @@ namespace Aeternal.FX
         public Color bleedColor = new Color(1f, 0.4f, 0.4f, 1f);
         public Color stunColor = new Color(1f, 0.85f, 0.3f, 1f);
         public Color dodgeColor = new Color(0.45f, 0.9f, 1f, 1f);
+        public Color corrosionColor = new Color(0.7f, 0.9f, 0.25f, 1f);
+        public Color burnColor = new Color(1f, 0.5f, 0.15f, 1f);
+
+        /// <summary>Terrain colour in the current region: the region's own, or this style's.</summary>
+        public Color TerrainColor
+        {
+            get
+            {
+                var run = Aeternal.Core.RunManager.Instance;
+                var map = run != null && run.HasActiveRun ? run.CurrentMap : null;
+                return map != null && map.terrainColor.a > 0f ? map.terrainColor : terrainColor;
+            }
+        }
+
+        /// <summary>Colour of the terrain's tips in the current region.</summary>
+        public Color TerrainTipColor
+        {
+            get
+            {
+                var run = Aeternal.Core.RunManager.Instance;
+                var map = run != null && run.HasActiveRun ? run.CurrentMap : null;
+                return map != null && map.terrainTipColor.a > 0f ? map.terrainTipColor : terrainTipColor;
+            }
+        }
         public Color otherStatusColor = new Color(0.85f, 0.85f, 0.85f, 1f);
 
         /// <summary>The project's style asset, or built-in defaults when it is missing.</summary>

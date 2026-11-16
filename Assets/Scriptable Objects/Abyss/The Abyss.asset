@@ -1,0 +1,136 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00f922e1bb0064b03ae880384cb54fef, type: 3}
+  m_Name: The Abyss
+  m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Encounters.MapData
+  regionName: The Abyss
+  shardName: Storm Shard
+  backgroundTint: {r: 0.17, g: 0.12, b: 0.28, a: 1}
+  ambience: 0
+  terrainColor: {r: 0.86, g: 0.84, b: 0.78, a: 1}
+  terrainTipColor: {r: 0.6, g: 0.55, b: 0.75, a: 1}
+  startingDeck: {fileID: 11400000, guid: 21085a2bfd26475c801f12e228e9cb98, type: 2}
+  shiftDecks: []
+  encounters:
+  - {fileID: 11400000, guid: 74472f6ff3f950f4b5bace758fe0ba7e, type: 2}
+  - {fileID: 11400000, guid: 7f6e6dfcbce25b56b52d4f0328c0a4d2, type: 2}
+  - {fileID: 11400000, guid: dcf56724152d57bcb7b3ca22294183a2, type: 2}
+  - {fileID: 11400000, guid: 136335d03e8e531a83949b0924cc5130, type: 2}
+  cardRewardPool:
+  - {fileID: 11400000, guid: d6045478448957638eb32c72f156022d, type: 2}
+  - {fileID: 11400000, guid: fe07c77a9ea250d3b8f131ed1fdcbf64, type: 2}
+  - {fileID: 11400000, guid: dc2cfc26df73526a8227e653c8c6f336, type: 2}
+  - {fileID: 11400000, guid: e39d0b94e1955e3d8911de99027bc193, type: 2}
+  - {fileID: 11400000, guid: 4c2c6c8f450a5e74b4ab5f8648783fe0, type: 2}
+  - {fileID: 11400000, guid: 5cbff8a70e2252ec9675a54d9a0c47c8, type: 2}
+  - {fileID: 11400000, guid: b1e972ef75615b688fa432fce42b4b1a, type: 2}
+  - {fileID: 11400000, guid: 8649aa59ad0452eb88292b17695a9b71, type: 2}
+  - {fileID: 11400000, guid: e99935803e9b578dac3b4ce80a1337b2, type: 2}
+  - {fileID: 11400000, guid: 8a7c0414a71f557997b2d56c08be7475, type: 2}
+  - {fileID: 11400000, guid: 676b526c1fd65caea6b6bca3d83d1c95, type: 2}
+  - {fileID: 11400000, guid: d33c37328f215228bf2efd93606a2919, type: 2}
+  onRegionClearedScene: MainMenu
+  showMap: 1
+  nextMap: {fileID: 0}
+  keepsProgress: 1
+  openingNarrative:
+  - speaker: ""
+    text: "Three gods had knelt. With their blessings the ruler spoke the old rite, and the world fell away beneath him."
+  - speaker: ""
+    text: "The Abyss: no sky, no ground, only cold stars turning. Somewhere below, Thanatos keeps his court."
+  - speaker: ""
+    text: "Thunder, tide and flame are all his now. Hephaestus's fire burns on after the blow; Shift (Z) to the deck the fight asks for."
+  - speaker: ""
+    text: "The dead here strike with the chill of the grave: a blow that lands takes Action Points from your next turns."
+  blessingDeck: {fileID: 0}
+  stormShardPool: []
+  blessingNarrative:
+  - speaker: "Thanatos"
+    text: "So. A mortal has laid Death low. I did not think the day would come."
+  - speaker: "Thanatos"
+    text: "Listen, little king. I did not hold you in this loop. My brother did. Did you never ask why Chronus was so generous?"
+  - speaker: ""
+    text: "Somewhere above the stars, a clock began to wind itself back. The ruler heard laughter in its ticking."
+  - speaker: "Chronus"
+    text: "Well played. Again."
+  blessingTitle: Death Defeated
+  regionEvent:
+    enabled: 1
+    afterEncounter: 1
+    title: The River Styx
+    text: "A black river crosses the dark without a sound. A ferryman waits at the bank and holds out his hand, in no hurry."
+    healAmount: 10
+    shardChoices: 3
+  branchingMap: 1
+  normalEncounters:
+  - {fileID: 11400000, guid: 7f6e6dfcbce25b56b52d4f0328c0a4d2, type: 2}
+  - {fileID: 11400000, guid: 74472f6ff3f950f4b5bace758fe0ba7e, type: 2}
+  eliteEncounters:
+  - {fileID: 11400000, guid: dcf56724152d57bcb7b3ca22294183a2, type: 2}
+  - {fileID: 11400000, guid: 824cecc4573f5a61848fccbe8bd34b90, type: 2}
+  bossEncounter: {fileID: 11400000, guid: 136335d03e8e531a83949b0924cc5130, type: 2}
+  restHeal: 12
+  goldReward: {x: 20, y: 28}
+  eliteGoldReward: {x: 40, y: 50}
+  deckChoiceRewards: 1
+  deckRewardPools:
+  - deckId: Zeus
+    cards:
+    - {fileID: 11400000, guid: 742571c50069555787c9ccd5769e4557, type: 2}
+    - {fileID: 11400000, guid: 625fc26e832954e4bb13be2c9534da02, type: 2}
+    - {fileID: 11400000, guid: 4d2f8a319ae45f00b599c9f9e11532ee, type: 2}
+    - {fileID: 11400000, guid: 7c6c70aabccd55f884ddc661de603e1b, type: 2}
+    - {fileID: 11400000, guid: 73c773ed4aa55601bb5c52f5de7c6f65, type: 2}
+    - {fileID: 11400000, guid: e49f6a4fb47b5099b38f508b589557ce, type: 2}
+    - {fileID: 11400000, guid: 01401e2f1e8652c68bc55a6f25cd36ce, type: 2}
+    - {fileID: 11400000, guid: cc9edcd80d5c5ad69c9dbeacb0b1a778, type: 2}
+    - {fileID: 11400000, guid: 86d32a23e785583083d734cf595b4c92, type: 2}
+    - {fileID: 11400000, guid: b10695eb4fc451a481eed8ced68c723c, type: 2}
+    - {fileID: 11400000, guid: 932420f29dd659609a1756fcd15f0ab2, type: 2}
+    - {fileID: 11400000, guid: 80b2499e7d6e5e50befa2c171f3e1671, type: 2}
+    - {fileID: 11400000, guid: b6b46c17db27528baa33aee7d8b6791a, type: 2}
+  - deckId: Poseidon
+    cards:
+    - {fileID: 11400000, guid: 52859b142be85cd9bae2cac7d96d151a, type: 2}
+    - {fileID: 11400000, guid: 123b73c640a35ccf9f6ac2009578722e, type: 2}
+    - {fileID: 11400000, guid: ec57b99b9e005dbb8ffff2690f8574d8, type: 2}
+    - {fileID: 11400000, guid: 4a2f03e5e1235364b6de4b2bb597923b, type: 2}
+    - {fileID: 11400000, guid: 0a213ea7fa255158baff0b01a9bf0fce, type: 2}
+    - {fileID: 11400000, guid: 812b4e305a075338ae3a9e2c150897da, type: 2}
+    - {fileID: 11400000, guid: 42720ee6a19a590dbc0609ef2f597775, type: 2}
+    - {fileID: 11400000, guid: 62dcb6a16ee7540a9f8b7e544f7f9781, type: 2}
+    - {fileID: 11400000, guid: c80388c301e150f7a3c59891e25ecc8c, type: 2}
+    - {fileID: 11400000, guid: f59999f0dc705212ac91001bae5f95ef, type: 2}
+    - {fileID: 11400000, guid: 58e0f212ed665b8a92febf20a42f4540, type: 2}
+    - {fileID: 11400000, guid: c8736f4d06575b9d9b383b3648b03ed4, type: 2}
+    - {fileID: 11400000, guid: 85082e4308725cbe9e95d09457d5b4ef, type: 2}
+    - {fileID: 11400000, guid: 1022c697724a5145944aad76297644e6, type: 2}
+    - {fileID: 11400000, guid: 4c7dfa204f0358eda8dbfb03ab8008d8, type: 2}
+  - deckId: Hephaestus
+    cards:
+    - {fileID: 11400000, guid: 45a71db768ef54cfad9d14915d4d388b, type: 2}
+    - {fileID: 11400000, guid: 285a22ce62e15abf98066adeb31fd58a, type: 2}
+    - {fileID: 11400000, guid: 380d1cb847c059cf894155d6b52d1b9b, type: 2}
+    - {fileID: 11400000, guid: f53ebaf9e10c54ec8b7b644d170e44d8, type: 2}
+    - {fileID: 11400000, guid: 359fe011473851009dab281595ef08d5, type: 2}
+    - {fileID: 11400000, guid: ab629744a99c51dba23d9f963a78c19d, type: 2}
+    - {fileID: 11400000, guid: d276e7f666395e99812d91373c2b2687, type: 2}
+    - {fileID: 11400000, guid: 78297d9fd03a5713a996a0fea651bfa2, type: 2}
+    - {fileID: 11400000, guid: 5633bbbf199d5e6e94928ac45ea67016, type: 2}
+    - {fileID: 11400000, guid: d26d0ba1740a52978c622d2b8227ecd7, type: 2}
+    - {fileID: 11400000, guid: 97f88ded995d5401af9dcf9d362a95b4, type: 2}
+    - {fileID: 11400000, guid: 8aab8e676dd65355997848823d44b9b6, type: 2}
+    - {fileID: 11400000, guid: 2c606a40b4ca5522a50050def6a7a75f, type: 2}
+    - {fileID: 11400000, guid: 1d334796def25b86b16862a8608e50de, type: 2}
+    - {fileID: 11400000, guid: ab2f7dc449505c10a1055ac3a4bb945c, type: 2}
+  sealedChoices: 2
+  replacePrice: 60

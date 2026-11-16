@@ -25,13 +25,15 @@ namespace Aeternal.DevTools
     /// <summary>
     /// Automated smoke playthrough with screenshots. Does nothing unless the player is launched
     /// with "--playtest &lt;absolute output folder&gt;". It clicks through a new run in Zeusonia (main
-    /// menu, map, Shift page, fights, reward, event, merchant, pause menu, save and Continue),
+    /// menu, map, fights, reward, event, merchant, pause menu, save and Continue, and Chronus's
+    /// bonus page when the run ends),
     /// saves a numbered screenshot at each screen, and writes report.md with the checks it ran
     /// and every error the game logged. Compiled only in the Editor and development builds.
     /// </summary>
-    public class PlaytestDriver : MonoBehaviour
+    public partial class PlaytestDriver : MonoBehaviour
     {
-        const float TimeLimit = 900f;   // seconds of real time before the run is abandoned
+        // Seconds of real time before the run is abandoned.
+        float TimeLimit => botLoops > 0 ? 3000f : 900f;
         const int FirstFightTurns = 8;
 
         string outDir;
@@ -52,7 +54,9 @@ namespace Aeternal.DevTools
             Application.runInBackground = true; // keep playing when the window isn't focused
             var go = new GameObject(nameof(PlaytestDriver));
             DontDestroyOnLoad(go);
-            go.AddComponent<PlaytestDriver>().outDir = dir;
+            var driver = go.AddComponent<PlaytestDriver>();
+            driver.outDir = dir;
+            int.TryParse(Arg("--playtest-bot"), out driver.botLoops);
         }
 
         static string Arg(string key)
@@ -93,7 +97,7 @@ namespace Aeternal.DevTools
             Directory.CreateDirectory(outDir);
             Screen.SetResolution(1280, 720, FullScreenMode.Windowed);
             Note($"Playtest started {DateTime.Now:yyyy-MM-dd HH:mm}, {Screen.width}x{Screen.height}");
-            yield return Play();
+            yield return botLoops > 0 ? BotPlay() : Play();
             Finish();
         }
 
@@ -107,6 +111,13 @@ namespace Aeternal.DevTools
             yield return Wait(1.5f);
             yield return Shot("main-menu");
             Check(!RunStarter.CanContinue, "fresh profile: Continue has no save to load");
+            // Bonuses outlive runs: start each playtest from the same three, one level each, so the
+            // run can show them at work (starting gold, max health, Divine Focus).
+            var chronusAtStart = ChronusProgress.Current;
+            chronusAtStart.Reset();
+            chronusAtStart.Bank(8);
+            foreach (var kind in new[] { ChronusBonusKind.MaxHealth, ChronusBonusKind.StartingGold, ChronusBonusKind.DivineFocus })
+                Check(chronusAtStart.TryUpgrade(chronusAtStart.Bonuses.FirstOrDefault(b => b.kind == kind)), $"a first level of Chronus's {kind} bonus is bought");
 
             Check(Click("New Game"), "click New Game");
             yield return Wait(0.6f);
@@ -126,12 +137,10 @@ namespace Aeternal.DevTools
             yield return Wait(0.5f);
             yield return Shot("map-start");
 
-            Call(MapView(), "ShowShift");
-            yield return Wait(0.8f);
-            Check(FindFirstObjectByType<ShiftPanel>() != null, "Space opens the Shift page");
-            yield return Shot("shift-page");
-            Click("Close");
-            yield return Wait(0.5f);
+            Check(!FindObjectsByType<Button>(FindObjectsSortMode.None).Any(b => Label(b).StartsWith("Shift")),
+                  "the map has no Shift page button (Aether is spent on Chronus's page)");
+            Check(run.Gold > 0 && run.Gold == ChronusProgress.Current.Total(ChronusBonusKind.StartingGold),
+                  $"the run starts with Chronus's gold bonus ({run.Gold})");
 
             yield return ClimbRegion(true);
             yield return Shot("map-before-boss");
@@ -163,11 +172,130 @@ namespace Aeternal.DevTools
             Click("Close");
             yield return Wait(0.5f);
 
-            yield return ClimbRegion(false);
+            yield return ClimbRegion(false, "poseidon");
             yield return Shot("atlantis-before-boss");
+
+            // Level 3: beat Poseidon, take his blessing, on to Hephaestia.
             yield return BossFight("Poseidon");
-            yield return Until(() => FindFirstObjectByType<MainMenuController>() != null, 90f,
-                               "after Poseidon's blessing, the run ends on the main menu (to be continued)");
+            yield return ArriveIn("Hephaestia", "Poseidon");
+            run = RunManager.Instance;
+            if (run == null || !run.HasActiveRun || run.CurrentMap.regionName != "Hephaestia") yield break;
+            Check(run.UnlockedDecks.Any(d => d.deckId == "Zeus") && run.UnlockedDecks.Any(d => d.deckId == "Poseidon"),
+                  "the Zeus and Poseidon decks are awakened in Hephaestia");
+            Check(run.CollectsStormShards && run.CurrentMap.ShardName == "Forge Ember", "Hephaestia's sealed cards are Forge Embers");
+            yield return ClimbRegion(false, "fire");
+            yield return Shot("hephaestia-before-boss");
+
+            // Level 4: beat Hephaestus, take his blessing, down into the Abyss.
+            yield return BossFight("Hephaestus");
+            yield return ArriveIn("The Abyss", "Hephaestus");
+            run = RunManager.Instance;
+            if (run == null || !run.HasActiveRun || run.CurrentMap.regionName != "The Abyss") yield break;
+            Check(new[] { "Zeus", "Poseidon", "Hephaestus" }.All(id => run.UnlockedDecks.Any(d => d.deckId == id)),
+                  $"all three god decks are awakened in the Abyss ({string.Join(", ", run.UnlockedDecks.Select(d => $"{d.deckId} {run.CardsIn(d).Count}"))})");
+            Check(!run.CollectsStormShards, "the Abyss has no sealed deck to collect for");
+            yield return ClimbRegion(false, "abyss");
+            yield return Shot("abyss-before-boss");
+            int carried = RunManager.Instance != null ? RunManager.Instance.Aether : 0;
+            yield return BossFight("Thanatos");
+            yield return ChronusPage(carried);
+            yield return Until(() => MapView() != null && RunManager.Instance != null && RunManager.Instance.HasActiveRun
+                                     && RunManager.Instance.CurrentMap.regionName == "Zeusonia", 60f,
+                               "after Chronus's page, the loop starts a new run on the Zeusonia map");
+            run = RunManager.Instance;
+            if (run == null || !run.HasActiveRun) yield break;
+            yield return Until(() => MapView() != null && !MapView().Busy, 60f, "the new loop's opening narration finishes");
+            Check(run.Gold == ChronusProgress.Current.Total(ChronusBonusKind.StartingGold) && run.Aether == 0
+                  && run.UnlockedDecks.Count == 0 && run.CarriedHealth < 0,
+                  $"the new loop starts fresh: {State(run)}, no god decks");
+            yield return Shot("next-loop-map");
+
+            // Defeat ends a run too: die in the new loop's first fight.
+            var first = Prefer(run.AvailableNodes());
+            Call(MapView(), "Choose", first);
+            CombatManager fight = null;
+            yield return Until(() => (fight = FindFirstObjectByType<CombatManager>()) != null
+                                     && fight.deckManager != null && fight.deckManager.hand.Count > 0, 30f, "the new loop's first fight starts");
+            if (fight == null) yield break;
+            yield return Wait(4f);
+            int banked = ChronusProgress.Current.Aether;
+            fight.playerHealth.Kill();
+            yield return Wait(2.5f);
+            yield return Shot("defeat");
+            Check(Click("Continue"), "the defeat panel offers Continue");
+            yield return Until(() => FindFirstObjectByType<ChronusPanel>() != null, 20f, "after a defeat, Chronus's bonus page opens");
+            Check(!RunManager.Instance.HasActiveRun && ChronusProgress.Current.Aether == banked,
+                  "the lost run is over and banked no Aether (none was earned)");
+            yield return Wait(0.8f);
+            yield return Shot("chronus-page-after-defeat");
+            Check(Click("Begin the Next Loop"), "click Begin the Next Loop after the defeat");
+            yield return Until(() => MapView() != null && RunManager.Instance.HasActiveRun
+                                     && RunManager.Instance.CurrentMap.regionName == "Zeusonia", 60f,
+                               "after a defeat, the loop starts again on the Zeusonia map");
+            yield return Until(() => MapView() != null && !MapView().Busy, 60f, "the loop's opening narration finishes again");
+            RunManager.Instance.ResetRun(); // leave no save behind for the next playtest
+        }
+
+        /// <summary>After a god's blessing: the next region's map loads and its narration plays out.</summary>
+        IEnumerator ArriveIn(string region, string god)
+        {
+            yield return Until(() => MapView() != null && RunManager.Instance != null && RunManager.Instance.HasActiveRun
+                                     && RunManager.Instance.CurrentMap.regionName == region, 90f, $"after {god}'s blessing, {region} loads");
+            var run = RunManager.Instance;
+            if (run == null || !run.HasActiveRun || run.CurrentMap.regionName != region) yield break;
+            string slug = region.ToLowerInvariant().Replace(' ', '-');
+            yield return Wait(2.5f);
+            yield return Shot($"{slug}-narration");
+            yield return Until(() => MapView() != null && !MapView().Busy, 60f, $"{region}'s opening narration finishes");
+            Check(run.RunDeck.Count > 0 && run.CarriedHealth > 0, $"deck and health carry over into {region}");
+            Note($"Region {run.CurrentMap.regionName}: {State(run)}, decks {string.Join(", ", run.UnlockedDecks.Select(d => $"{d.deckId} {run.CardsIn(d).Count}"))}");
+            yield return Wait(0.5f);
+            yield return Shot($"{slug}-map");
+        }
+
+        /// <summary>
+        /// The run has ended: Chronus's page opens by itself with the run's Aether banked. Buys
+        /// what it can, checks the level and the Aether, and leaves with Continue.
+        /// </summary>
+        IEnumerator ChronusPage(int carriedBeforeBoss)
+        {
+            yield return Until(() => FindFirstObjectByType<ChronusPanel>() != null, 120f,
+                               "after the last region is cleared, Chronus's bonus page opens by itself");
+            if (FindFirstObjectByType<ChronusPanel>() == null) yield break;
+            yield return Wait(0.8f);
+            var chronus = ChronusProgress.Current;
+            var run = RunManager.Instance;
+            Check(run != null && !run.HasActiveRun, "the run is over while Chronus's page is open");
+            Check(chronus.Aether > carriedBeforeBoss, $"the run's Aether is banked ({chronus.Aether}, {carriedBeforeBoss} before the boss)");
+            Check(chronus.Bonuses.Count == 4, $"Chronus offers the four bonuses of the chart ({chronus.Bonuses.Count})");
+            yield return Shot("chronus-page");
+
+            int levelsBefore = chronus.Bonuses.Sum(b => chronus.Level(b));
+            int bought = 0;
+            while (bought < 12)
+            {
+                int aether = chronus.Aether;
+                var bonus = chronus.Bonuses.FirstOrDefault(b => chronus.NextCost(b) >= 0 && chronus.NextCost(b) <= aether);
+                if (bonus == null) break;
+                int level = chronus.Level(bonus), cost = chronus.NextCost(bonus);
+                var row = FindFirstObjectByType<ChronusPanel>().transform.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == bonus.id);
+                var button = row != null ? row.GetComponentInChildren<Button>() : null;
+                if (button == null || !button.interactable) { Fail($"{bonus.title}: no Upgrade button to press"); break; }
+                button.onClick.Invoke();
+                yield return Wait(0.3f);
+                Check(chronus.Level(bonus) == level + 1 && chronus.Aether == aether - cost,
+                      $"upgrading {bonus.title}: level {level} -> {chronus.Level(bonus)}, -{cost} Aether");
+                bought++;
+            }
+            Check(bought > 0, $"bought {bought} bonus level(s); {chronus.Aether} Aether kept for the next loop");
+            Check(!FindObjectsByType<Button>(FindObjectsSortMode.None).Any(b => b.interactable && Label(b).StartsWith("Upgrade")),
+                  "no Upgrade button stays pressable without the Aether for it");
+            yield return Shot("chronus-page-bought");
+
+            var saved = ChronusSave.Read();
+            Check(saved != null && saved.aether == chronus.Aether && saved.levels.Sum(l => l.level) == levelsBefore + bought,
+                  "Chronus's bonuses and the unspent Aether are saved");
+            Check(Click("Begin the Next Loop"), "click Begin the Next Loop on Chronus's page");
         }
 
         /// <summary>
@@ -175,9 +303,9 @@ namespace Aeternal.DevTools
         /// Level 1 the first fight runs the long checks; in Atlantis the first fight tests
         /// Poseidon's cards and the elite or boss tests the coral walls.
         /// </summary>
-        IEnumerator ClimbRegion(bool level1)
+        IEnumerator ClimbRegion(bool level1, string firstFightTest = null)
         {
-            bool firstFight = true, sawShop = false, sawEvent = false;
+            bool firstFight = true, sawShop = false, sawEvent = false, sawCorrosion = false;
             for (int step = 0; step < 8; step++)
             {
                 var run = RunManager.Instance;
@@ -192,11 +320,21 @@ namespace Aeternal.DevTools
                     break;
                 }
                 Note($"Floor {node.floor + 1}: options {string.Join(", ", options.Select(o => o.type))}; taking {node.type}");
+                // The map is random: make sure one Atlantis fight is against a corroding enemy.
+                if (!level1 && !sawCorrosion && node.IsFight)
+                {
+                    var map = run.CurrentMap;
+                    var corroding = (node.type == MapNodeType.Elite ? map.eliteEncounters : map.normalEncounters)
+                        .FirstOrDefault(e => e.corrosiveAttackEvery > 0);
+                    if (node.type != MapNodeType.Boss && node.encounter.corrosiveAttackEvery == 0 && corroding != null)
+                        node.encounter = corroding;
+                    sawCorrosion = node.encounter.corrosiveAttackEvery > 0;
+                }
                 Call(view, "Choose", node);
 
                 if (node.IsFight)
                 {
-                    yield return Fight(level1 && firstFight, node.type, !level1 && firstFight);
+                    yield return Fight(level1 && firstFight, node.type, firstFight ? firstFightTest : null);
                     if (failures > 0 && RunManager.Instance == null) yield break;
                     firstFight = false;
                 }
@@ -403,7 +541,7 @@ namespace Aeternal.DevTools
             return null;
         }
 
-        IEnumerator Fight(bool first, MapNodeType type, bool testPoseidon = false)
+        IEnumerator Fight(bool first, MapNodeType type, string test = null)
         {
             CombatManager combat = null;
             yield return Until(() => (combat = FindFirstObjectByType<CombatManager>()) != null
@@ -417,6 +555,15 @@ namespace Aeternal.DevTools
 
             if (first)
             {
+                var chronus = ChronusProgress.Current;
+                int moreHealth = chronus.Total(ChronusBonusKind.MaxHealth), moreFocus = chronus.Total(ChronusBonusKind.DivineFocus);
+                var health = combat.playerHealth;
+                Check(moreHealth > 0 && health.GetMaxHealth() == health.statsRef.maxHealth + moreHealth && health.getHealth == health.GetMaxHealth(),
+                      $"Chronus's Vitality raises max health: {health.getHealth}/{health.GetMaxHealth()} (+{moreHealth})");
+                var focus = combat.playerResources;
+                Check(moreFocus > 0 && focus.statsRef != null && focus.maxDF == focus.statsRef.maxDF + moreFocus,
+                      $"Chronus's Focus raises max Divine Focus: {focus.maxDF} (+{moreFocus})");
+
                 Call(FindFirstObjectByType<DeckDisplay>(), "ShowContents");
                 yield return Wait(0.8f);
                 var grid = FindFirstObjectByType<CardGridPanel>();
@@ -449,10 +596,49 @@ namespace Aeternal.DevTools
                 yield return Shot("after-guard");
                 yield return HitEffects(combat);
 
+                // End Turn closes the player's phase at once: a card clicked after it does nothing.
+                var late = HandCards().FirstOrDefault(c => c.card.costAP > 0 && c.card.costAP <= combat.playerResources.currentAP);
+                Check(late != null, "a playable card is in hand when the turn ends");
+                if (late != null)
+                {
+                    FindFirstObjectByType<EndTurnButton>().GetComponent<Button>().onClick.Invoke();
+                    int apLeft = combat.playerResources.currentAP, inHand = dm.hand.Count;
+                    late.OnClickPlayCard();
+                    Check(combat.playerResources.currentAP == apLeft && dm.hand.Count == inHand,
+                          $"a card clicked after End Turn is not played (AP {combat.playerResources.currentAP}, hand {dm.hand.Count})");
+                    yield return null;
+                    Check(HandCards().All(c => c.transform.Find("Locked") != null && c.transform.Find("Locked").gameObject.activeSelf),
+                          "the hand is grayed out after End Turn");
+                    yield return Shot("hand-locked");
+                    yield return Wait(3.5f);
+                    Check(HandCards().All(c => c.transform.Find("Locked") == null || !c.transform.Find("Locked").gameObject.activeSelf),
+                          "the hand is unlocked again on the next turn");
+                }
+
                 yield return PlayUntilReshuffle(combat);
             }
 
-            if (testPoseidon && combat != null && !combat.IsGameOver)
+            if (test == "fire" && combat != null && !combat.IsGameOver)
+            {
+                // Two Shifts on from the starting deck: Zeus, then Poseidon, now awakened.
+                combat.ShiftNext();
+                yield return Wait(1f);
+                combat.ShiftNext();
+                yield return Wait(1f);
+                Check(combat.ActiveDeckName.Contains("Poseidon"), $"Poseidon's deck can be Shifted to in Hephaestia (active: {combat.ActiveDeckName})");
+                yield return Shot("hephaestia-poseidon-deck");
+                yield return HephaestusCards(combat);
+                yield return Burning(combat, RunManager.Instance.CurrentEncounter);
+                yield return NewCards(combat); // last: its shields outlast the round
+            }
+            if (test == "abyss" && combat != null && !combat.IsGameOver)
+            {
+                for (int i = 0; i < 3; i++) { combat.ShiftNext(); yield return Wait(1f); }
+                Check(combat.ActiveDeckName.Contains("Hephaestus"), $"Hephaestus's deck can be Shifted to in the Abyss (active: {combat.ActiveDeckName})");
+                yield return Shot("abyss-hephaestus-deck");
+            }
+
+            if (test == "poseidon" && combat != null && !combat.IsGameOver)
             {
                 Check(combat.CanShift, "Shift is available in Atlantis (the Zeus deck)");
                 var resources = combat.playerResources;
@@ -467,6 +653,8 @@ namespace Aeternal.DevTools
             var current = RunManager.Instance != null ? RunManager.Instance.CurrentEncounter : null;
             if (current != null && current.terrainEvery > 0 && combat != null && !combat.IsGameOver)
                 yield return CoralWalls(combat, current);
+            if (current != null && current.corrosiveAttackEvery > 0 && combat != null && !combat.IsGameOver)
+                yield return Corrosion(combat, current);
 
             if (combat == null || combat.IsGameOver)
             {
@@ -639,6 +827,242 @@ namespace Aeternal.DevTools
             combat.cardResolver.ResolveEffect(new EffectPayload { effectType = EffectType.Move, magnitude = steps, target = EffectTarget.Self },
                 new CardContext { caster = combat.playerHealth.gameObject, enemy = combat.enemy.gameObject }, combat.deckManager);
             Check(pos.facingIndex == from, "you can't move onto a coral wall");
+        }
+
+        /// <summary>
+        /// Hephaestus's cards, resolved straight through the card resolver (the deck is sealed in
+        /// Hephaestia): Burn applied and stacked, put out for damage, its rounds doubled, its
+        /// damage at round end, and Divine Focus regained.
+        /// </summary>
+        IEnumerator HephaestusCards(CombatManager combat)
+        {
+            var run = RunManager.Instance;
+            var cards = run.CurrentMap.blessingDeck.defaultCards.Select(e => e.card)
+                .Concat(run.CurrentMap.stormShardPool).Where(c => c != null).Distinct().ToList();
+            var enemy = combat.enemy;
+            var enemyHealth = enemy.GetComponent<HealthComponent>();
+            var enemyStatus = enemy.GetComponent<Aeternal.Status.StatusManager>();
+            var pos = combat.playerHealth.GetComponent<Aeternal.Player.PlayerPositioningComponent>();
+            Aeternal.Status.StatusManager.StatusInstance Burn() => enemyStatus.GetStatusByBehavior(StatusEffectBehavior.Burn);
+
+            void Play(string cardName)
+            {
+                var card = cards.FirstOrDefault(c => c.name == cardName);
+                if (card == null) { Fail($"Hephaestus card {cardName} not found"); return; }
+                var ctx = new CardContext { caster = combat.playerHealth.gameObject, enemy = enemy.gameObject, startSquare = pos.facingIndex };
+                foreach (var effect in card.effects) combat.cardResolver.ResolveEffect(effect, ctx, combat.deckManager);
+            }
+
+            enemyStatus.RemoveAllStatuses();
+            enemyHealth.SetCurrentHealth(enemyHealth.GetMaxHealth());
+            int hp = enemyHealth.getHealth;
+            Play("Fireball");
+            Check(enemyHealth.getHealth == hp - 3 && Burn() != null && Burn().stacks == 2 && Burn().remainingRounds == 3,
+                  $"Fireball: 3 damage and 2 Burn for 3 rounds (Burn {Burn()?.stacks}, {Burn()?.remainingRounds} rounds)");
+            Play("Ignite");
+            Check(Burn() != null && Burn().stacks == 5, $"Ignite adds 3 Burn to the 2 ({Burn()?.stacks})");
+            yield return Wait(0.6f);
+            yield return Shot("burn-on-enemy");
+
+            enemyHealth.SetCurrentHealth(enemyHealth.GetMaxHealth());
+            hp = enemyHealth.getHealth;
+            Play("Eruption");
+            Check(Burn() == null && enemyHealth.getHealth == hp - 15, $"Eruption puts the Burn out for 5 damage per round left ({hp - enemyHealth.getHealth})");
+
+            Play("Ignite");
+            Play("Bellows");
+            Check(Burn() != null && Burn().remainingRounds == 6, $"Bellows doubles the rounds of Burn ({Burn()?.remainingRounds})");
+
+            int at = pos.facingIndex;
+            Play("Lava Step");
+            Check(pos.facingIndex == (at + 1) % 4 && Burn().stacks == 5, "Lava Step moves you clockwise and adds 2 Burn");
+
+            enemyHealth.SetCurrentHealth(enemyHealth.GetMaxHealth());
+            hp = enemyHealth.getHealth;
+            combat.playerHealth.Heal(99);
+            yield return EndTurn(combat);
+            Check(enemyHealth.getHealth == hp - 5, $"5 Burn deals 5 fire damage at round end ({hp - enemyHealth.getHealth})");
+            enemyStatus.RemoveAllStatuses();
+
+            var focus = combat.playerResources;
+            if (focus.currentDF >= focus.maxDF) focus.TryConsumeDF(1);
+            int df = focus.currentDF;
+            Play("Kindle");
+            Check(focus.currentDF == df + 1, $"Kindle restores 1 Divine Focus ({df} -> {focus.currentDF})");
+        }
+
+        /// <summary>
+        /// The second batch of cards, five per deck, played once each through the card resolver in
+        /// Hephaestia (the one region whose pools hold all twenty), with the effect of one or two
+        /// per deck checked by its numbers.
+        /// </summary>
+        IEnumerator NewCards(CombatManager combat)
+        {
+            var map = RunManager.Instance.CurrentMap;
+            var cards = map.cardRewardPool.Concat(map.stormShardPool).Concat(map.deckRewardPools.SelectMany(pool => pool.cards))
+                .Where(c => c != null).Distinct().ToList();
+            var enemy = combat.enemy;
+            var enemyHealth = enemy.GetComponent<HealthComponent>();
+            var enemyStatus = enemy.GetComponent<Aeternal.Status.StatusManager>();
+            var player = combat.playerHealth;
+            var pos = player.GetComponent<Aeternal.Player.PlayerPositioningComponent>();
+            var focus = combat.playerResources;
+
+            void Play(string cardName)
+            {
+                var card = cards.FirstOrDefault(c => c.DisplayName == cardName);
+                if (card == null) { Fail($"new card {cardName} is in none of Hephaestia's pools"); return; }
+                var ctx = new CardContext { caster = player.gameObject, enemy = enemy.gameObject, startSquare = pos.facingIndex };
+                foreach (var effect in card.effects) combat.cardResolver.ResolveEffect(effect, ctx, combat.deckManager);
+            }
+            void Fresh()
+            {
+                enemyStatus.RemoveAllStatuses();
+                combat.Terrain.ClearAll();
+                enemyHealth.SetCurrentHealth(enemyHealth.GetMaxHealth());
+                player.Heal(99);
+            }
+
+            // Steampunk
+            Fresh();
+            int hp = enemyHealth.getHealth;
+            Play("Rivet Shot");
+            Check(enemyHealth.getHealth == hp - 5, "Rivet Shot: 5 damage");
+            int at;
+            player.SetCurrentHealth(player.GetMaxHealth() - 6);
+            Play("Field Repair");
+            Check(player.getHealth == player.GetMaxHealth() - 2, "Field Repair restores 4 health");
+            int held = combat.deckManager.hand.Count;
+            Play("Pressure Valve");
+            Check(combat.deckManager.hand.Count == held + 1, "Pressure Valve draws a card");
+            Play("Hemorrhage");
+            var bleed = enemyStatus.GetStatusByBehavior(StatusEffectBehavior.Bleeding);
+            Check(bleed != null && bleed.stacks == 3 && bleed.remainingRounds == 3, $"Hemorrhage: 3 Bleed for 3 rounds ({bleed?.stacks}, {bleed?.remainingRounds})");
+
+            // Zeus
+            Fresh();
+            hp = enemyHealth.getHealth;
+            Play("Chain Lightning");
+            Check(enemyHealth.getHealth == hp - 8, "Chain Lightning: 4 damage twice");
+            at = pos.facingIndex;
+            Play("Storm Step");
+            Check(pos.facingIndex == (at + 3) % 4 && enemyHealth.getHealth == hp - 11, "Storm Step: a step counterclockwise and 3 damage");
+            if (focus.currentDF >= focus.maxDF) focus.TryConsumeDF(1);
+            int df = focus.currentDF;
+            Play("Static Charge");
+            Check(focus.currentDF == df + 1, "Static Charge restores 1 Divine Focus");
+            focus.TryConsumeAP(3);
+            int ap = focus.currentAP, health = player.getHealth;
+            Play("Overload");
+            Check(focus.currentAP == ap + 2 && player.getHealth == health - 3, "Overload: +2 AP for 3 health");
+            Play("Eye of the Storm");
+            Check(player.GetComponent<Aeternal.Status.StatusManager>().HasStatusBehavior(StatusEffectBehavior.Dodge), "Eye of the Storm gives Dodge");
+            player.GetComponent<Aeternal.Status.StatusManager>().RemoveAllStatuses();
+
+            // Poseidon
+            Fresh();
+            hp = enemyHealth.getHealth;
+            Play("Tidal Surge");
+            Play("Riptide");
+            Check(enemyHealth.getHealth == hp - 12, "Tidal Surge and Riptide: 9 and 3 damage");
+            Play("Coral Bloom");
+            Check(combat.Terrain.IsBlocked((pos.facingIndex + 2) % 4), "Coral Bloom raises terrain behind the enemy");
+            combat.Terrain.ClearAll();
+            player.SetCurrentHealth(player.GetMaxHealth() - 6);
+            Play("Healing Spring");
+            Check(player.getHealth == player.GetMaxHealth() - 1, "Healing Spring restores 5 health");
+            Play("Maelstrom");
+            var cage = enemyStatus.GetStatusByBehavior(StatusEffectBehavior.Caged);
+            Check(cage != null && cage.remainingRounds == 2, $"Maelstrom cages the enemy for 2 rounds ({cage?.remainingRounds})");
+
+            // Hephaestus
+            Fresh();
+            hp = enemyHealth.getHealth;
+            Play("Backdraft");
+            Check(enemyHealth.getHealth == hp - 5, "Backdraft: 5 damage");
+            Play("Cinder Step");
+            Play("Flame Wall");
+            var burn = enemyStatus.GetStatusByBehavior(StatusEffectBehavior.Burn);
+            Check(burn != null && burn.stacks == 4, $"Cinder Step and Flame Wall: 2 Burn each ({burn?.stacks})");
+            Play("Inferno");
+            Check(burn != null && burn.stacks == 8 && burn.remainingRounds == 6, $"Inferno: 4 more Burn, rounds doubled ({burn?.stacks}, {burn?.remainingRounds})");
+            player.SetCurrentHealth(player.GetMaxHealth() - 6);
+            Play("Cauterize");
+            Check(player.getHealth == player.GetMaxHealth() - 2, "Cauterize restores 4 health");
+            // Last, as its shield would soak up the damage checked above.
+            at = pos.facingIndex;
+            Play("Sidestep");
+            Check(pos.facingIndex == (at + 3) % 4, "Sidestep moves you counterclockwise");
+            yield return Wait(0.6f);
+            yield return Shot("new-cards");
+            Fresh();
+        }
+
+        /// <summary>
+        /// A fire enemy: takes its blows standing still and checks they leave Burn on the player,
+        /// which bites at the end of the round.
+        /// </summary>
+        IEnumerator Burning(CombatManager combat, EncounterData encounter)
+        {
+            var status = combat.playerHealth.GetComponent<Aeternal.Status.StatusManager>();
+            var enemyStatus = combat.enemy.GetComponent<Aeternal.Status.StatusManager>();
+            var health = combat.playerHealth;
+            Check(encounter.burnOnHit > 0, $"{encounter.displayName}'s attacks burn (+{encounter.burnOnHit})");
+            for (int turn = 0; turn < 2 && !combat.IsGameOver; turn++)
+            {
+                // The first turn only brings a fresh round, aimed at where the player now stands.
+                status.RemoveAllStatuses();
+                enemyStatus.RemoveAllStatuses();
+                health.Heal(99);
+                combat.enemy.GetComponent<HealthComponent>().Heal(99);
+                yield return EndTurn(combat);
+            }
+            var burn = status.GetStatusByBehavior(StatusEffectBehavior.Burn);
+            int lost = health.GetMaxHealth() - health.getHealth;
+            Check(burn != null && burn.stacks == encounter.burnOnHit && lost == encounter.baseDamage + encounter.burnOnHit,
+                  $"a landed blow burns: {encounter.baseDamage} damage, then {encounter.burnOnHit} Burn at round end (lost {lost}, Burn {burn?.stacks})");
+            yield return Shot("burning");
+            status.RemoveAllStatuses();
+        }
+
+        /// <summary>
+        /// A corroding enemy: ends turns until its attack is corrosive, takes the hit, then checks
+        /// the AP lost on each corroded turn and that it wears off.
+        /// </summary>
+        IEnumerator Corrosion(CombatManager combat, EncounterData encounter)
+        {
+            var enemy = combat.enemy;
+            var enemyHealth = enemy.GetComponent<HealthComponent>();
+            var status = combat.playerHealth.GetComponent<Aeternal.Status.StatusManager>();
+            var ap = combat.playerResources;
+            IEnumerator Turn()
+            {
+                combat.playerHealth.Heal(99);
+                enemyHealth.Heal(99);
+                // Nothing may spoil the blow: no stun on the enemy, no Dodge on the player.
+                enemy.GetComponent<Aeternal.Status.StatusManager>().RemoveAllStatuses();
+                status.RemoveStatusByBehavior(StatusEffectBehavior.Dodge);
+                yield return EndTurn(combat);
+            }
+
+            // Start from the top of a corrosive round, standing where the blow was aimed.
+            if (enemy.OnHitStatus != null) yield return Turn();
+            for (int turn = 0; turn < encounter.corrosiveAttackEvery + 1 && enemy.OnHitStatus == null && !combat.IsGameOver; turn++)
+                yield return Turn();
+            Check(enemy.OnHitStatus != null, $"{encounter.displayName}'s attack is corrosive every {encounter.corrosiveAttackEvery} rounds");
+            if (enemy.OnHitStatus == null) yield break;
+            yield return Shot("corrosive-strike");
+
+            for (int turn = 1; turn <= encounter.corrosionTurns; turn++)
+            {
+                yield return Turn();
+                Check(status.HasStatusBehavior(StatusEffectBehavior.Corrosion) && ap.currentAP == ap.maxAP - encounter.corrosionAPLoss,
+                      $"corroded turn {turn} of {encounter.corrosionTurns}: AP {ap.currentAP}/{ap.maxAP}");
+                if (turn == 1) yield return Shot("corroded");
+            }
+            yield return Turn();
+            Check(!status.HasStatusBehavior(StatusEffectBehavior.Corrosion) && ap.currentAP == ap.maxAP,
+                  $"Corrosion wears off after {encounter.corrosionTurns} turns: AP {ap.currentAP}/{ap.maxAP}");
         }
 
         static List<CardUI> HandCards() =>
@@ -867,6 +1291,7 @@ namespace Aeternal.DevTools
             report.AppendLine();
             report.AppendLine($"{checks.Count(c => c.Contains("PASS"))} passed, {failures} failed, {errors.Count} errors logged.");
             report.AppendLine();
+            if (botLoops > 0) report.Append(BotReport());
             report.AppendLine("## Checks");
             foreach (var c in checks) report.AppendLine(c);
             report.AppendLine();

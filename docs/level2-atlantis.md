@@ -10,7 +10,7 @@ Status: **first version, numbers to be checked in playtests.** Built on branch `
 ## 1. Where it sits in the run
 
 ```
-Zeusonia → Zeus → Blessing of Zeus → Atlantis → Poseidon → Blessing of Poseidon → To be continued
+Zeusonia → Zeus → Blessing of Zeus → Atlantis → Poseidon → Blessing of Poseidon → Hephaestia (docs/level3-hephaestia.md)
 ```
 
 - `Zeusonia.nextMap` now points to Atlantis (it pointed to the Divine Trial test region; that asset is
@@ -26,12 +26,18 @@ Branching map, same floor plan as Zeusonia (default `floorPlan`), merchant guara
 
 | Node | Content |
 |---|---|
-| Enemy | Reef Lurker (16 HP / 3 water / three squares), Drowned Sailor (20 HP / 4 / one square) |
-| Elite | Drowned Captain (34 HP / 4 / one square, **raises coral walls every 2 rounds**), Tidecaller (30 HP / 5 water / three squares) |
+| Enemy | Reef Lurker (26 HP / 4 water / three squares), Drowned Sailor (30 HP / 5 / one square, **corrosive attack every 3rd round**) |
+| Elite | Drowned Captain (48 HP / 6 / one square, **raises coral walls every 2 rounds, corrosive attack every 3rd round**), Tidecaller (44 HP / 6 water / three squares) |
 | Event | Drowned Shrine: heal 8 / remove a card / pick 1 of 3 Tide Pearls |
 | Rest | heal 10 |
 | Treasure | a card for the starting deck (deck-choice rewards: Tide Pearls come from fights) |
-| Boss | **Poseidon** (72 HP / 4 water / three squares): **Tidal Wave** every 3rd round (every square but one, ×2 damage, warned the round before as "THE TIDE RISES"), coral walls every 2 rounds |
+| Boss | **Poseidon** (90 HP / 5 water / three squares): **Tidal Wave** every 3rd round (every square but one, ×2 damage, warned the round before as "THE TIDE RISES"), coral walls every 2 rounds |
+
+**Corrosion** (drowned corpses): every 3rd round the Sailor's and Captain's attack is announced as a
+CORROSIVE STRIKE (banner, CORROSIVE badge on the enemy). If it lands, the player is corroded: -1 AP at the
+start of each of their next 2 turns. A new hit starts the 2 turns again; it never stacks past -1. Leaving
+the square or Dodge avoids it; a shield does not. Rules: `EncounterStoryDirector.CorrosiveAttack`,
+`EnemyController.OnHitStatus`, AP loss in `CombatManager.HandleRoundStart`.
 
 Gold: 16–24 per fight, 34–44 per elite (Zeusonia: 14–22 / 30–40).
 
@@ -65,7 +71,8 @@ Sealed cards are **Tide Pearls** (`MapData.shardName`). Card list from Initial C
   collapse into a cage around the enemy. Caged: **5 damage at round end, +2 for each round it has
   held** (5, 7, 9…). Enemy coral + your Hidden Wave is the intended counterplay.
 - Core deck (6): Trident Strike, Wave Push, Hidden Wave ×2, Water Cage, Ocean's Flow. Shift-in: 4 shield.
-- Tide Pearl pool: Ocean Block, Ocean's Protection, Ocean's Blessing, Suffocation, Breakout, Trident Strike.
+- Tide Pearl pool: Ocean Block, Ocean's Protection, Ocean's Blessing, Suffocation, Breakout, Trident Strike, and the second batch below.
+- **Second batch (2026-11-14, ours)**: Riptide (1, C: 3 water damage, move counterclockwise), Tidal Surge (2, C: 9 water damage), Coral Bloom (1, U: terrain behind the enemy for 3 rounds), Healing Spring (1, U: heal 5), Maelstrom (3, R: cage for 2 rounds).
 
 ## 5. Rewards: grow the deck you choose (both levels)
 
@@ -106,6 +113,7 @@ Smash, Disembowel, Extraction, Thunder's Rage (R).
 |---|---|
 | Enemy HP | `Atlantis/Enemies/* Stats.asset` → `maxHealth` |
 | Damage, AOE, coral frequency, Tidal Wave | `Atlantis/Enemies/* Encounter.asset` → `baseDamage`, `canAOE`, `terrainEvery`, `chargedAttackEvery` |
+| Corrosion frequency, length, AP lost, banner text | `Atlantis/Enemies/Drowned * Encounter.asset` → `corrosiveAttackEvery`, `corrosionTurns`, `corrosionAPLoss`, `corrosiveWarning` (the banner states the numbers: keep it in step) |
 | Cage damage / growth | the cards' `statusEffectData.behaviorValue` / `growthPerRound` |
 | Reward rule, sealed picks, Replace price | `Atlantis.asset` / `Zeusonia.asset` → `deckChoiceRewards`, `sealedChoices`, `replacePrice` |
 | Pools | `cardRewardPool`, `deckRewardPools`, `stormShardPool` |
@@ -114,7 +122,6 @@ Smash, Disembowel, Extraction, Thunder's Rage (R).
 ## 8. Open questions
 
 1. Poseidon's art is Zeus recoloured (still a bolt in his hand); the GDD's half-octopus boss needs real art.
-2. Poseidon's cards are only played after his blessing, i.e. from Level 3. They are tested by the
-   automated playtest; players can't use them yet.
-3. Balance of Level 2 is unplayed: 72 HP Poseidon + coral + Tidal Wave against a player who can Shift.
-4. "Corrosion" for drowned corpses (World Building) is not in: they deal plain physical damage.
+2. Poseidon's cards are played from Level 3 (Hephaestia) on, after his blessing.
+3. Balance of Level 2 is unplayed by a human. Enemy health and damage were raised on 2026-11-14 after the playtest bot cleared it without loss (see docs/level3-hephaestia.md §8).
+4. Corrosion (-1 AP for 2 turns) is unplayed by a human: on a 3 AP turn it may be too harsh, or too easy to sidestep.

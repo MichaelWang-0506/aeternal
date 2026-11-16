@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4ad4c5ce00fbf7247a91ff04b126a104, type: 3}
   m_Name: Poseidon Stats
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Stats.PlayerStats
-  maxHealth: 72
+  maxHealth: 90
   allowOverheal: 0
   maxAP: 3
   maxDF: 2

@@ -14,7 +14,8 @@ namespace Aeternal.Core
     ///   MainMenu -> (StartRun) -> MapScene -> (SelectEncounter + LoadCombat) -> PlayGameScene
     ///     -> victory: (ReportVictory -> reward -> AdvanceNode -> MapScene)
     ///     -> boss victory: region cleared -> the next region (MapData.nextMap) or onRegionClearedScene
-    ///     -> defeat: (ReportDefeat -> MainMenu)
+    ///     -> defeat, or the last region cleared: (EndRun -> Chronus's bonus page -> a new run from LoopMap)
+    /// When a run ends, its Aether is banked in ChronusProgress, which outlives runs.
     /// It also holds what a region's god grants: Storm Shards set aside for a sealed deck, and
     /// the decks awakened by blessings, which are what the player can Shift to.
     ///
@@ -41,6 +42,13 @@ namespace Aeternal.Core
         public EncounterData CurrentEncounter { get; private set; }
 
         public bool HasActiveRun => CurrentMap != null;
+
+        /// <summary>
+        /// Where the time loop starts over: the last region this run began from scratch (one that
+        /// doesn't keep progress), so Zeusonia rather than the prologue before it. When the run
+        /// ends, the next one starts here.
+        /// </summary>
+        public MapData LoopMap { get; private set; }
         public bool IsCurrentEncounterBoss => CurrentEncounter != null && CurrentEncounter.isBoss;
 
         /// <summary>
@@ -156,6 +164,7 @@ namespace Aeternal.Core
         public void StartRun(MapData map)
         {
             CurrentMap = map;
+            if (map != null && !map.keepsProgress) LoopMap = map;
             CurrentNodeIndex = -1;
             ClearedCount = 0;
             CurrentEncounter = null;
@@ -169,9 +178,8 @@ namespace Aeternal.Core
             Map = map != null && map.branchingMap ? RunMap.Generate(map, new System.Random()) : null;
             CurrentMapNodeId = -1;
             OpeningShown = false;
-            Gold = 0;
+            Gold = ChronusProgress.Current.Total(ChronusBonusKind.StartingGold);
             Aether = 0;
-            shiftLevels.Clear();
         }
 
         /// <summary>Set a card aside for the region's sealed deck.</summary>
@@ -198,7 +206,6 @@ namespace Aeternal.Core
                 deck.defaultCards.Add(new Aeternal.Decks.CardEntry { card = shard, count = 1 });
             deck.onShiftIn = source.onShiftIn;
             deck.onShiftOut = source.onShiftOut;
-            deck.CopyShiftUpgrades(source);
 
             StormShards.Clear();
             UnlockedDecks.Add(deck);
@@ -355,11 +362,50 @@ namespace Aeternal.Core
             }
         }
 
-        /// <summary>End the run after a defeat and return to the main menu.</summary>
-        public void ReportDefeat()
+        /// <summary>End the run after a defeat: Chronus's bonus page, then the loop starts over.</summary>
+        public void ReportDefeat() => EndRun(mainMenuSceneName);
+
+        /// <summary>
+        /// Shown when a run ends, before the next scene loads: it gets the Aether the run banked
+        /// and a callback to call when the player is done. Set by the UI (ChronusPanel); with
+        /// none set, the next scene loads at once.
+        /// <example><code>RunManager.RunEndInterlude = (banked, proceed) => proceed();</code></example>
+        /// </summary>
+        public static System.Action<int, System.Action> RunEndInterlude;
+
+        /// <summary>
+        /// The run is over, lost or won: banks its Aether and clears it; then the interlude, and
+        /// the loop starts a new run from LoopMap. fallbackScene loads only if there is no LoopMap.
+        /// </summary>
+        private void EndRun(string fallbackScene)
         {
+            int banked = BankAether();
+            var loop = LoopMap;
             ResetRun();
-            SceneManager.LoadScene(mainMenuSceneName);
+            System.Action proceed = () =>
+            {
+                if (loop == null) { SceneManager.LoadScene(fallbackScene); return; }
+                StartRun(loop);
+                EnterRegion();
+            };
+            if (RunEndInterlude != null) RunEndInterlude(banked, proceed);
+            else proceed();
+        }
+
+        /// <summary>The player gave the run up: its Aether is banked, with no bonus page.</summary>
+        public void AbandonRun()
+        {
+            BankAether();
+            ResetRun();
+        }
+
+        /// <summary>Moves the run's Aether to Chronus's bank; returns how much.</summary>
+        private int BankAether()
+        {
+            int amount = Aether;
+            ChronusProgress.Current.Bank(amount);
+            Aether = 0;
+            return amount;
         }
 
         /// <summary>Add a rewarded card to the run deck.</summary>
@@ -398,8 +444,7 @@ namespace Aeternal.Core
                 string next = (CurrentMap != null && !string.IsNullOrEmpty(CurrentMap.onRegionClearedScene))
                     ? CurrentMap.onRegionClearedScene
                     : mainMenuSceneName;
-                ResetRun();
-                SceneManager.LoadScene(next);
+                EndRun(next);
             }
             else
             {
@@ -424,7 +469,6 @@ namespace Aeternal.Core
             {
                 var deck = new List<CardData>(RunDeck);
                 var decks = new List<Aeternal.Decks.DeckData>(UnlockedDecks);
-                var levels = new Dictionary<string, int>(shiftLevels);
                 int health = CarriedHealth, gold = Gold, maxHealth = PlayerMaxHealth, aether = Aether;
                 StartRun(next);
                 RunDeck.Clear();
@@ -434,10 +478,11 @@ namespace Aeternal.Core
                 Gold = gold;
                 PlayerMaxHealth = maxHealth;
                 Aether = aether;
-                foreach (var pair in levels) shiftLevels[pair.Key] = pair.Value;
             }
             else
             {
+                // The loop starts over in the next region; what this one earned goes to Chronus.
+                BankAether();
                 StartRun(next);
             }
             EnterRegion();
@@ -457,17 +502,15 @@ namespace Aeternal.Core
             return true;
         }
 
-        // ---- Aether and Shift upgrades ----
-        // GDD: "upgrade their shifting effect using the materials they obtained after each fight".
-        // Levels are kept per deck id, so a god's deck can be upgraded while still sealed.
+        // ---- Aether ----
+        // Earned in fights and sold by the merchant; banked when the run ends and spent on
+        // Chronus's bonuses between loops (ChronusProgress, ChronusPanel).
 
-        /// <summary>Material for Shift upgrades: earned from fights, sold by the merchant.</summary>
+        /// <summary>Aether earned this run, not yet banked.</summary>
         public int Aether { get; private set; }
 
         /// <summary>Aether earned by the last victory (for the reward screen).</summary>
         public int LastAetherEarned { get; private set; }
-
-        private readonly Dictionary<string, int> shiftLevels = new Dictionary<string, int>();
 
         public void AddAether(int amount) => Aether += Mathf.Max(0, amount);
 
@@ -479,50 +522,12 @@ namespace Aeternal.Core
             return true;
         }
 
-        static string ShiftKey(Aeternal.Decks.DeckData deck) => string.IsNullOrEmpty(deck.deckId) ? deck.name : deck.deckId;
-
-        /// <summary>The deck's Shift level (0: not upgraded).</summary>
-        public int ShiftLevel(Aeternal.Decks.DeckData deck) =>
-            deck != null && shiftLevels.TryGetValue(ShiftKey(deck), out int level) ? level : 0;
-
-        /// <summary>Added to the deck's damage, shield and heal Shift effects.</summary>
-        public int ShiftBonus(Aeternal.Decks.DeckData deck) => deck == null ? 0 : ShiftLevel(deck) * deck.shiftUpgradeBonus;
-
-        /// <summary>Aether cost of the deck's next Shift level, or -1 at the top level.</summary>
-        public int NextShiftUpgradeCost(Aeternal.Decks.DeckData deck)
-        {
-            int level = ShiftLevel(deck);
-            return deck != null && level < deck.MaxShiftLevel ? deck.shiftUpgradeCosts[level] : -1;
-        }
-
-        /// <summary>Spends Aether to raise the deck's Shift level; returns whether it did.</summary>
-        public bool TryUpgradeShift(Aeternal.Decks.DeckData deck)
-        {
-            int cost = NextShiftUpgradeCost(deck);
-            if (cost < 0 || Aether < cost) return false;
-            Aether -= cost;
-            shiftLevels[ShiftKey(deck)] = ShiftLevel(deck) + 1;
-            return true;
-        }
-
         /// <summary>
-        /// The decks whose Shift can be upgraded: the starting deck, those the player can Shift
-        /// to, and the region's god deck while it is still sealed.
+        /// Added to the deck's damage, shield and heal Shift effects: Chronus's Shift bonus,
+        /// the same for every deck.
         /// </summary>
-        public List<(Aeternal.Decks.DeckData deck, bool isSealed)> ShiftUpgradeDecks()
-        {
-            var list = new List<(Aeternal.Decks.DeckData, bool)>();
-            var seen = new HashSet<string>();
-            void Add(Aeternal.Decks.DeckData deck, bool isSealed)
-            {
-                if (deck != null && seen.Add(ShiftKey(deck))) list.Add((deck, isSealed));
-            }
-            if (CurrentMap == null) return list;
-            Add(CurrentMap.startingDeck, false);
-            foreach (var deck in ShiftDecks) Add(deck, false);
-            if (CurrentMap.blessingDeck != null && !BlessingReceived) Add(CurrentMap.blessingDeck, true);
-            return list;
-        }
+        public int ShiftBonus(Aeternal.Decks.DeckData deck) =>
+            deck == null ? 0 : ChronusProgress.Current.Total(ChronusBonusKind.ShiftEffect);
 
         /// <summary>The run is over (won, lost or abandoned): clears it and deletes its save.</summary>
         public void ResetRun()
@@ -537,6 +542,7 @@ namespace Aeternal.Core
         private void ResetRunState()
         {
             CurrentMap = null;
+            LoopMap = null;
             CurrentEncounter = null;
             CurrentNodeIndex = -1;
             ClearedCount = 0;
@@ -550,7 +556,6 @@ namespace Aeternal.Core
             OpeningShown = false;
             Gold = 0;
             Aether = 0;
-            shiftLevels.Clear();
         }
 
         // ------------------------------------------------------------------
@@ -572,6 +577,7 @@ namespace Aeternal.Core
             var data = new RunSaveData
             {
                 mapName = CurrentMap != null ? CurrentMap.name : null,
+                loopMapName = LoopMap != null ? LoopMap.name : null,
                 mapSceneName = mapSceneName,
                 inCombat = inCombat,
                 blessingReceived = BlessingReceived,
@@ -587,7 +593,6 @@ namespace Aeternal.Core
                 currentMapNodeId = CurrentMapNodeId,
             };
             foreach (var card in RunDeck) if (card != null) data.runDeck.Add(card.name);
-            foreach (var pair in shiftLevels) data.shiftLevels.Add(new SavedShiftLevel { deckId = pair.Key, level = pair.Value });
             foreach (var card in StormShards) if (card != null) data.stormShards.Add(card.name);
             foreach (var deck in UnlockedDecks)
             {
@@ -624,14 +629,14 @@ namespace Aeternal.Core
             if (map == null) return false;
 
             CurrentMap = map;
+            // A save from before loopMapName has none: the region itself, if it is a loop start.
+            LoopMap = !string.IsNullOrEmpty(data.loopMapName) ? catalog.Map(data.loopMapName) : (map.keepsProgress ? null : map);
             if (!string.IsNullOrEmpty(data.mapSceneName)) mapSceneName = data.mapSceneName;
             BlessingReceived = data.blessingReceived;
             CarriedHealth = data.carriedHealth;
             PlayerMaxHealth = data.playerMaxHealth;
             Gold = data.gold;
             Aether = data.aether;
-            foreach (var saved in data.shiftLevels)
-                if (!string.IsNullOrEmpty(saved.deckId)) shiftLevels[saved.deckId] = saved.level;
             ClearedCount = data.clearedCount;
             CurrentNodeIndex = data.currentNodeIndex;
             CurrentEncounter = catalog.Encounter(data.currentEncounter);
@@ -656,7 +661,6 @@ namespace Aeternal.Core
                 }
                 deck.onShiftIn = source.onShiftIn;
                 deck.onShiftOut = source.onShiftOut;
-                deck.CopyShiftUpgrades(source);
                 UnlockedDecks.Add(deck);
             }
 

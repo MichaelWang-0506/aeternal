@@ -43,6 +43,8 @@ namespace Aeternal.UI
 
         private Button button;
         private CanvasGroup canvasGroup;
+        // Gray cover shown while it isn't the player's phase.
+        private GameObject lockCover;
 
         /// <summary>Scale in briefly when shown. Off in the hand, which flies its cards in.</summary>
         [System.NonSerialized] public bool popIn = true;
@@ -169,6 +171,27 @@ namespace Aeternal.UI
                 canvasGroup.interactable = canInteract;
                 canvasGroup.alpha = canInteract ? 1f : 0.5f; // Dim when disabled
             }
+
+            // From End Turn until the next turn starts, the hand is locked and grayed out.
+            bool locked = combatManager != null && !combatManager.IsGameOver
+                          && combatManager.turnManager.currentState != TurnState.PlayerPhase;
+            if (button != null && locked) button.interactable = false;
+            if (locked && lockCover == null) lockCover = MakeLockCover();
+            if (lockCover != null && lockCover.activeSelf != locked) lockCover.SetActive(locked);
+        }
+
+        private GameObject MakeLockCover()
+        {
+            var cover = new GameObject("Locked", typeof(RectTransform), typeof(Image));
+            var rect = (RectTransform)cover.transform;
+            rect.SetParent(transform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            var image = cover.GetComponent<Image>();
+            image.color = new Color(0.3f, 0.3f, 0.3f, 0.75f);
+            image.raycastTarget = false;
+            return cover;
         }
 
         // Hovering shows an enlarged copy so the card text is readable.
@@ -208,6 +231,9 @@ namespace Aeternal.UI
                 Debug.Log("[CardUI] Cannot play card - game is over");
                 return;
             }
+            // Cards are only played in the player's phase: not once End Turn is clicked, while
+            // the enemy acts and the next round is dealt.
+            if (combatManager != null && combatManager.turnManager.currentState != TurnState.PlayerPhase) return;
 
             var ctx = new CardContext
             {

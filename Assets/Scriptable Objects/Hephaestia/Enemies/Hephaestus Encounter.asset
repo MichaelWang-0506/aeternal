@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e18f6374be14b4ccd9db12d67257ed96, type: 3}
+  m_Name: Hephaestus Encounter
+  m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Encounters.EncounterData
+  encounterId: hephaestus
+  displayName: "Hephaestus"
+  isBoss: 1
+  isElite: 0
+  stormy: 0
+  stats: {fileID: 11400000, guid: 179dd3f32eb05af9a021a1ddc82383a8, type: 2}
+  baseDamage: 6
+  damageType: 2
+  canAOE: 1
+  turnsBetweenAttacks: 1
+  sprite: {fileID: -6298424602537201719, guid: e03e759c161651dc8c128273a31e2cc2, type: 3}
+  spriteTint: {r: 1, g: 1, b: 1, a: 1}
+  spriteScale: 1.0
+  burnOnHit: 2
+  burnRounds: 2
+  terrainEvery: 2
+  terrainRounds: 2
+  terrainName: MAGMA VENT
+  terrainWarning: "Magma bursts from the ground beside you. You can't step there."
+  chargedAttackEvery: 3
+  chargedAttackMultiplier: 2
+  chargedAttackName: ERUPTION
+  chargeTitle: THE MOUNTAIN WAKES
+  chargeWarning: "The ground shakes. Next round the volcano erupts over every square but one!"
+  chargeRelease: "Only one square is safe from the eruption. Move!"
+  introDialogue:
+  - speaker: ""
+    text: "In the heart of the volcano, a forge as large as a city. The smith of the gods does not look up from his anvil."
+  - speaker: "Hephaestus"
+    text: "Zeus. Poseidon. Now you come to my fire with their toys in your hands."
+  - speaker: "The Ruler"
+    text: "I came for a third."
+  - speaker: "Hephaestus"
+    text: "Everything I make is tested in the flame. So will you be."

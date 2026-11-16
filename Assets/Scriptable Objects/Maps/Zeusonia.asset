@@ -28,6 +28,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5a2a7cd14658f254b80e5763babe1b92, type: 2}
   - {fileID: 11400000, guid: 2c4284336c813c44f95fe2e4462dd9f8, type: 2}
   - {fileID: 11400000, guid: 2ec0b8e920c2be1418f2859b8cfb4de4, type: 2}
+  - {fileID: 11400000, guid: 8649aa59ad0452eb88292b17695a9b71, type: 2}
+  - {fileID: 11400000, guid: e99935803e9b578dac3b4ce80a1337b2, type: 2}
+  - {fileID: 11400000, guid: 8a7c0414a71f557997b2d56c08be7475, type: 2}
+  - {fileID: 11400000, guid: 676b526c1fd65caea6b6bca3d83d1c95, type: 2}
+  - {fileID: 11400000, guid: d33c37328f215228bf2efd93606a2919, type: 2}
   onRegionClearedScene: MainMenu
   showMap: 1
   nextMap: {fileID: 11400000, guid: 0dbfd7f6cbf857ca9031b5ba963a508c, type: 2}
@@ -47,6 +52,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 154d8a1c911564cb8b1e3ca6ed063b0d, type: 2}
   - {fileID: 11400000, guid: 36e19c5f7f3e341dfa261ce9ab5eb00f, type: 2}
   - {fileID: 11400000, guid: 158c35f1f8d9d4df38ef5e7a5262ec91, type: 2}
+  - {fileID: 11400000, guid: 86d32a23e785583083d734cf595b4c92, type: 2}
+  - {fileID: 11400000, guid: b10695eb4fc451a481eed8ced68c723c, type: 2}
+  - {fileID: 11400000, guid: 932420f29dd659609a1756fcd15f0ab2, type: 2}
+  - {fileID: 11400000, guid: 80b2499e7d6e5e50befa2c171f3e1671, type: 2}
+  - {fileID: 11400000, guid: b6b46c17db27528baa33aee7d8b6791a, type: 2}
   blessingNarrative:
   - speaker: "Zeus"
     text: "Enough! You fight like a storm yourself, mortal. Chronus chose well."

@@ -18,7 +18,7 @@ MonoBehaviour:
   isElite: 0
   stormy: 0
   stats: {fileID: 11400000, guid: f720a1f02ffe5723a5f1125d212439a4, type: 2}
-  baseDamage: 4
+  baseDamage: 5
   damageType: 0
   canAOE: 0
   turnsBetweenAttacks: 1
@@ -30,6 +30,12 @@ MonoBehaviour:
   terrainName: CORAL WALL
   terrainWarning: "Coral bursts from the sea floor beside you. You can't step there."
   chargedAttackEvery: 0
+  corrosiveAttackEvery: 3
+  corrosionTurns: 2
+  corrosionAPLoss: 1
+  corrosiveAttackName: CORROSIVE STRIKE
+  corrosiveWarning: "If this blow lands, you lose 1 AP for 2 turns. Step aside or Dodge."
+  corrosiveBadge: CORROSIVE
   introDialogue:
   - speaker: "Drowned Sailor"
     text: "Ship went down with all hands. The sea kept us. It will keep you."

@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e18f6374be14b4ccd9db12d67257ed96, type: 3}
+  m_Name: Banshee Encounter
+  m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Encounters.EncounterData
+  encounterId: banshee
+  displayName: "Banshee"
+  isBoss: 0
+  isElite: 1
+  stormy: 0
+  stats: {fileID: 11400000, guid: 46caa90c894257f39cce8c4bcb077ad8, type: 2}
+  baseDamage: 8
+  damageType: 0
+  canAOE: 1
+  turnsBetweenAttacks: 1
+  sprite: {fileID: 2572365745140355499, guid: b0532e1e54dd56a79266e2ad23bb96ed, type: 3}
+  spriteTint: {r: 1, g: 1, b: 1, a: 1}
+  spriteScale: 1.15
+  corrosiveAttackEvery: 2
+  corrosionTurns: 2
+  corrosionAPLoss: 1
+  corrosionStatusName: Chilled
+  corrosiveAttackName: GRAVE CHILL
+  corrosiveWarning: "If this blow lands, the cold of the grave takes 1 AP from you for 2 turns. Step aside or Dodge."
+  corrosiveBadge: GRAVE CHILL
+  introDialogue:
+  - speaker: ""
+    text: "The scream comes first. Then the thing that is screaming."

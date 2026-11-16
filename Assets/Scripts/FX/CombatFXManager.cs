@@ -204,7 +204,7 @@ namespace Aeternal.FX
         }
 
         /// <summary>Label of damage over time: the water cage's is water, everything else is Bleed.</summary>
-        private static string DotName(DamageInfo info) => info.type == Aeternal.Cards.DamageType.Water ? "Cage" : "Bleed";
+        private static string DotName(DamageInfo info) => info.type == Aeternal.Cards.DamageType.Water ? "Cage" : info.type == Aeternal.Cards.DamageType.Fire ? "Burn" : "Bleed";
 
         private void OnPlayerHealed(int amount)
         {

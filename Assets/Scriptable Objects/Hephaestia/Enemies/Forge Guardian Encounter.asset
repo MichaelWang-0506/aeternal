@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e18f6374be14b4ccd9db12d67257ed96, type: 3}
+  m_Name: Forge Guardian Encounter
+  m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Encounters.EncounterData
+  encounterId: forge_guardian
+  displayName: "Forge Guardian"
+  isBoss: 0
+  isElite: 1
+  stormy: 0
+  stats: {fileID: 11400000, guid: a16b9e3b5628596cb94f0ddaaca4f168, type: 2}
+  baseDamage: 7
+  damageType: 2
+  canAOE: 0
+  turnsBetweenAttacks: 1
+  sprite: {fileID: -2011081452543692480, guid: 566d9e2f8bd758c0b72ceeb7786fdda2, type: 3}
+  spriteTint: {r: 1, g: 1, b: 1, a: 1}
+  spriteScale: 1.15
+  burnOnHit: 2
+  burnRounds: 2
+  introDialogue:
+  - speaker: "Forge Guardian"
+    text: "None pass to the anvil. The smith is at his work."
+  - speaker: "The Ruler"
+    text: "He can finish it after he kneels."

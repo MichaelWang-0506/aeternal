@@ -19,6 +19,8 @@ namespace Aeternal.Core
 
         public int version = CurrentVersion;
         public string mapName;
+        /// <summary>Where the next run starts when this one ends (RunManager.LoopMap).</summary>
+        public string loopMapName;
         public string mapSceneName;
         /// <summary>Saved as a fight began: continuing restarts that fight.</summary>
         public bool inCombat;
@@ -32,7 +34,6 @@ namespace Aeternal.Core
         public int playerMaxHealth;
         public int gold;
         public int aether;
-        public List<SavedShiftLevel> shiftLevels = new List<SavedShiftLevel>();
 
         public int clearedCount;
         public int currentNodeIndex = -1;
@@ -51,14 +52,6 @@ namespace Aeternal.Core
     {
         public string source;
         public List<SavedCardEntry> cards = new List<SavedCardEntry>();
-    }
-
-    /// <summary>A deck's Shift upgrade level, by deck id.</summary>
-    [Serializable]
-    public class SavedShiftLevel
-    {
-        public string deckId;
-        public int level;
     }
 
     [Serializable]

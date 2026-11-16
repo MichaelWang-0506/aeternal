@@ -14,7 +14,8 @@ namespace Aeternal.Combat
     /// <summary>
     /// Runs an encounter's story beats in combat, from its EncounterData: the region's opening
     /// narration (MapData, first fight of a run only), the intro dialogue before the first
-    /// turn, a boss's charged attack, an enemy raising walls (terrainEvery) and, for a
+    /// turn, a boss's charged attack, an enemy raising walls (terrainEvery), a corrosive
+    /// attack (corrosiveAttackEvery) and, for a
     /// scripted-death fight, the death itself:
     ///  - the enemy can't drop below 1 HP;
     ///  - on scriptedDeathRound, or once the enemy is down to scriptedDeathHealthFraction, it
@@ -52,6 +53,8 @@ namespace Aeternal.Combat
         // Charged attack: the enemy's normal damage, restored after the charged blow.
         int normalDamage;
         bool chargeReleased;
+        // This round's attack corrodes.
+        bool corrosive;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Bootstrap()
@@ -69,14 +72,16 @@ namespace Aeternal.Combat
             if (FindFirstObjectByType<EncounterStoryDirector>() != null) return;
             var encounter = CurrentEncounter();
             if (encounter == null) return;
-            bool hasStory = encounter.scriptedDeath || encounter.chargedAttackEvery > 0 || encounter.terrainEvery > 0 || HandlesVictory
+            bool hasStory = encounter.scriptedDeath || encounter.chargedAttackEvery > 0 || encounter.terrainEvery > 0
+                            || encounter.corrosiveAttackEvery > 0 || HandlesVictory
                             || HasLines(encounter.introDialogue) || HasLines(OpeningNarrative());
             if (!hasStory) return;
             new GameObject("Encounter Story").AddComponent<EncounterStoryDirector>();
         }
 
         /// <summary>
-        /// True for a region's boss whose defeat grants the god's blessing: the director plays
+        /// True for a region's boss whose defeat grants the god's blessing, or ends the story with
+        /// a narration of its own (a region with a blessingNarrative but no deck): the director plays
         /// it and advances the run, instead of the usual victory panel.
         /// </summary>
         public static bool HandlesVictory
@@ -84,8 +89,8 @@ namespace Aeternal.Combat
             get
             {
                 var run = RunManager.Instance;
-                return run != null && run.HasActiveRun && run.IsCurrentEncounterBoss
-                       && run.CurrentMap.blessingDeck != null && !run.BlessingReceived;
+                return run != null && run.HasActiveRun && run.IsCurrentEncounterBoss && !run.BlessingReceived
+                       && (run.CurrentMap.blessingDeck != null || HasLines(run.CurrentMap.blessingNarrative));
             }
         }
 
@@ -142,7 +147,7 @@ namespace Aeternal.Combat
                 enemyHealth.OnHealthChanged += OnEnemyHealthChanged;
                 turnManager.OnEnemyPhaseStart += OnEnemyPhaseStart;
             }
-            if (turnManager != null && (data.scriptedDeath || data.chargedAttackEvery > 0 || data.terrainEvery > 0))
+            if (turnManager != null && (data.scriptedDeath || data.chargedAttackEvery > 0 || data.terrainEvery > 0 || data.corrosiveAttackEvery > 0))
             {
                 turnManager.OnRoundStart += OnRoundStart;
                 turnManager.OnRoundEnd += OnRoundEnd;
@@ -184,6 +189,30 @@ namespace Aeternal.Combat
             }
             if (data.chargedAttackEvery > 0 && !deathArmed) ChargedAttackRound();
             if (data.terrainEvery > 0 && !deathArmed && round % data.terrainEvery == 0) RaiseWall();
+            if (data.corrosiveAttackEvery > 0 && !deathArmed && round % data.corrosiveAttackEvery == 0) CorrosiveAttack();
+        }
+
+        /// <summary>
+        /// This round's attack is corrosive: if it lands, the player loses corrosionAPLoss AP at
+        /// the start of each of their next corrosionTurns turns. Announced by a banner and a
+        /// badge on the enemy, so the player can step aside or Dodge.
+        /// </summary>
+        void CorrosiveAttack()
+        {
+            enemy.OnHitStatus = new Aeternal.Cards.StatusEffectData
+            {
+                statusId = data.corrosionStatusName,
+                behavior = Aeternal.Cards.StatusEffectBehavior.Corrosion,
+                behaviorValue = data.corrosionAPLoss,
+            };
+            // The round it lands in ends before the player's next turn and uses one up.
+            enemy.OnHitStatusRounds = data.corrosionTurns + 1;
+            corrosive = true;
+
+            var style = BattlefieldStyle.Load();
+            var hud = CharacterHUD.For(enemyHealth);
+            if (hud != null) hud.SetExtraBadge(data.corrosiveBadge, style.corrosionColor);
+            StartCoroutine(overlay.ShowWarning(data.corrosiveAttackName, data.corrosiveWarning, style.corrosionColor, 2.2f));
         }
 
         /// <summary>
@@ -215,13 +244,20 @@ namespace Aeternal.Combat
             if (!terrain.Raise(square, Mathf.Max(1, data.terrainRounds), false, standing)) return;
 
             var style = BattlefieldStyle.Load();
-            StartCoroutine(overlay.ShowWarning(data.terrainName, data.terrainWarning, style.terrainColor, 1.8f));
+            StartCoroutine(overlay.ShowWarning(data.terrainName, data.terrainWarning, style.TerrainColor, 1.8f));
             string[] names = { "Up", "Right", "Down", "Left" };
             ActionLog.Instance?.AddMessage($"{data.displayName} raised a {data.terrainName.ToLowerInvariant()} {names[square]}");
         }
 
         void OnRoundEnd()
         {
+            if (corrosive)
+            {
+                enemy.OnHitStatus = null;
+                corrosive = false;
+                var hud = CharacterHUD.For(enemyHealth);
+                if (hud != null) hud.SetExtraBadge(null, Color.clear);
+            }
             // The charged attack is spent; back to normal blows.
             if (chargeReleased && enemy != null)
             {
@@ -313,7 +349,7 @@ namespace Aeternal.Combat
             }
             yield return overlay.PlayNarration(lines);
             yield return overlay.ShowTitle(map.blessingTitle,
-                map.nextMap != null ? "Click to continue" : "To be continued. Click to return to the main menu");
+                map.nextMap != null ? "Click to continue" : "The loop turns again. Click to go on");
             run.AdvanceAfterVictory();
         }
 
@@ -413,18 +449,20 @@ namespace Aeternal.Combat
 
         /// <summary>
         /// After the scripted death: the epilogue and its title, then the next region (the time
-        /// loop begins) if this one has a nextMap, otherwise back to the main menu.
+        /// loop begins) if this one has a nextMap, otherwise the run ends (Chronus's page, then
+        /// the loop starts over).
         /// </summary>
         IEnumerator PlayEnding()
         {
             var run = RunManager.Instance;
-            bool continues = run != null && run.HasActiveRun && run.CurrentMap.nextMap != null;
+            bool inRun = run != null && run.HasActiveRun;
+            bool continues = inRun && run.CurrentMap.nextMap != null;
 
             yield return new WaitForSeconds(DeathPause);
             yield return overlay.PlayNarration(data.epilogue);
             if (!string.IsNullOrEmpty(data.endingTitle))
                 yield return overlay.ShowTitle(data.endingTitle,
-                    continues ? "Click to continue" : "Click to return to the main menu");
+                    inRun ? "Click to continue" : "Click to return to the main menu");
 
             if (continues) run.ContinueToNextRegion();
             else if (run != null && run.HasActiveRun) run.ReportDefeat();

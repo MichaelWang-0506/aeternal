@@ -139,6 +139,18 @@ namespace Aeternal.Resources
             return false;
         }
 
+        /// <summary>
+        /// Raises max Divine Focus for this fight, and the current amount with it.
+        /// <example><code>playerResources.AddMaxDF(1); // 2/2 becomes 3/3</code></example>
+        /// </summary>
+        public void AddMaxDF(int amount)
+        {
+            if (amount <= 0) return;
+            maxDF += amount;
+            currentDF += amount;
+            RaiseDFChanged();
+        }
+
         public void ModifyDF(int delta)
         {
             currentDF = Mathf.Clamp(currentDF + delta, 0, maxDF);

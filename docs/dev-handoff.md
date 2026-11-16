@@ -1,8 +1,8 @@
 # 开发交接文档（Dev Handoff）
 
-最后更新：2026-11-10
+最后更新：2026-11-14
 用途：给后续开发（人或 AI）快速接手。记录当前进度、系统结构、约定和待办。
-相关文档：`README.md`、`design/game-brief.md`（设计总纲、build order、对 GDD 的修订）、`docs/level1-zeusonia.md`（第一关）、`docs/level2-atlantis.md`（第二关）、`docs/art-requirements.md`（美术需求）。
+相关文档：`README.md`、`design/game-brief.md`（设计总纲、build order、对 GDD 的修订）、`docs/level1-zeusonia.md`（第一关）、`docs/level2-atlantis.md`（第二关）、`docs/level3-hephaestia.md`（第三关）、`docs/level4-abyss.md`（第四关）、`docs/art-requirements.md`（美术需求）。
 
 ---
 
@@ -13,8 +13,8 @@
 | 引擎 | Unity 6（6000.2.6f2），C# |
 | 仓库 | https://github.com/MichaelWang-0506/aeternal （private） |
 | 分支 | `feat/level-2-atlantis`（尚未合并到 `main`） |
-| 最后 commit | `bbb04a9` chore: Play starts from the main menu（2026-11-07） |
-| 未提交 | 主角帧动画 + 打开项目时自动进入 MainMenu（见 §5 2026-11-08），**都已实测，尚未 commit** |
+| 最后 commit | `f6f3379` docs: bring the dev handoff up to date（2026-11-10） |
+| 未提交 | Chronus 加成页 + 删除地图上的 Shift 页（见 §5 2026-11-10），**尚未 commit** |
 | 编译 | 最近一次 batchmode 构建成功，无 `error CS` |
 | 实测 | 自动化 playtest 103/103 通过（2026-11-08，含帧动画）；第二关只经过自动化 playtest，还没有真人试玩 |
 
@@ -31,7 +31,11 @@
  → 第一关 Zeusonia（5 层分支地图，Boss 前汇入唯一商人，Boss 宙斯）
  → 宙斯的祝福（宙斯卡组觉醒 → 解锁 Divine Shift）
  → 第二关 Atlantis（保留卡组/血量/金币/宙斯卡组；珊瑚墙地形；Boss 波塞冬）
- → Region Cleared → 主菜单
+ → 第三关 Hephaestia（火焰敌人，命中附带 Burn；岩浆口；Boss 赫菲斯托斯，Eruption）
+ → 第四关 The Abyss（Grave Chill = 改名的 Corrosion；骨墙；Boss Thanatos，这次可以打败）
+ → 结局叙述 "Death Defeated" → 一局结束
+
+一局结束（战败，或打通最后一关）→ 本局 Aether 存入 Chronus → 自动弹出 Chronus 加成页 → 从 Zeusonia 地图开始新的一局（`RunManager.LoopMap`）；回主菜单走暂停菜单
 ```
 
 关卡之间通过 `MapData.nextMap` 串联；`keepsProgress` 决定是否保留进度。Divine Trial 测试关已不在主流程中（宙斯之后直接接 Atlantis）。
@@ -44,6 +48,7 @@
 - `Core/RunManager.cs`：整局状态的唯一来源（牌组、血量、金币、Aether、已解锁卡组、祝福、地图节点、胜利后推进）。
 - `Core/RunMap.cs`：分支地图生成。Boss 前一层固定为唯一商人，所有路径汇入；休息点在精英层。
 - `Core/RunSave.cs`：战斗之间自动存档，主菜单 Continue 读取。
+- `Core/ChronusProgress.cs`、`Core/ChronusBonuses.cs`：跨局保留的 Aether 和 Chronus 加成等级（`chronus.json`，不随存档删除）；加成表在 `Resources/ChronusBonuses.asset`。`RunManager.EndRun` 在一局结束时存入 Aether，再通过 `RunEndInterlude` 打开加成页。
 
 ### 数据（ScriptableObject）
 - `Encounters/MapData.cs`：区域配置（敌人池、Boss、楼层、`nextMap`、`keepsProgress`、`deckChoiceRewards`、经济数值）。
@@ -60,6 +65,7 @@
 ### 地图与界面（运行时用代码搭建）
 - `Map/RegionMapView.cs`、`Map/RunStarter.cs`、`UI/MainMenuController.cs`。
 - `UI/RewardScreen.cs`：选一个卡组，从其池里 3 选 1，外加 2 选 1 封印卡（可跳过）。
+- `UI/ChronusPanel.cs`：Chronus 加成页，一局结束时自动打开（Vitality / Fortune / Focus / Momentum）。地图上的 Shift 页（`ShiftPanel`、Space）已删除。
 - `UI/ShopPanel.cs`：商人 Hermus，移除或同稀有度替换选中卡组里的一张卡；Aether 30 金。
 - `UI/CardGridPanel.cs`、`UI/CardView.cs`、`UI/RegionEventPanel.cs`、`UI/StoryOverlay.cs`、`UI/BattleUISkin`、`UI/UIIntro`。
 
@@ -120,7 +126,7 @@
 - `1deade8` 第二关 Atlantis：珊瑚墙、水笼、波塞冬卡组（以 Tide Pearl 的形式收集）、两关通用的“选卡组”奖励、卡牌稀有度。
 - `bbb04a9`：Play 从主菜单开始；解除 Unity Cloud 项目绑定。
 
-### 2026-11-08 ~ 11-10（**未 commit**）
+### 2026-11-08 ~ 11-10（已 commit：`f5758bc`、`2e0edab`、`f6f3379`）
 - **主角帧动画**：用现有立绘切出 21 帧，在游戏中替代主角的程序动画（敌人不变）。涉及文件：`FX/SpriteFrameSet.cs`、`FX/SpriteFrameAnimator.cs`（新）、`CharacterAnimator.cs`、`BattlefieldStyle.cs`、`BattlefieldStyler.cs`、`Resources/BattlefieldStyle.asset`、`Images/Characters/protagonist_frames.png`、`Scriptable Objects/Hero Frames.asset`、`tools/content/gen_hero_frames.py`。证据：`production/qa/evidence/hero-frames-2026-11-08/`（帧总览、攻击帧、游戏内跳跃/受击截图、playtest 103/103）。
 - **打开项目即进入 MainMenu**：`Editor/PlayFromMainMenu.cs`，用户已确认有效。
 - **课程作业（Unity Game Jam Quest FA26）交付物**，放在仓库外的 `~/Desktop/aeternal/`：
@@ -130,15 +136,32 @@
   - 作业主题解释：玩家注定输给 Thanatos，这次失败开启了时间循环（"Task Failed Successfully"）。
 - 仓库根目录有 `Unity GDD FA26.docx`、`Unity Game Jam Quest FA26.md`、`playtest_for_windows_1(.zip)`，这些是作业材料和 Windows 构建，不属于项目源码，**不要 commit**（可以考虑加进 `.gitignore`）。
 
+### 2026-11-10（**未 commit**）
+- **Chronus 加成页**：一局结束（战败或打通最后一关）时自动打开，用 Aether 购买跨局保留的加成；没花完的 Aether 保留。Give Up 只存入 Aether，不打开页面；序章的剧情杀不算一局结束。
+- **删除地图上的 Shift 页**：`ShiftPanel`、Space 快捷键、地图按钮、每个卡组的 Shift 等级（`DeckData.shiftUpgradeCosts` / `shiftUpgradeBonus`、存档里的 `shiftLevels`）都已删除。Shift 效果的加成改由 Chronus 的 Momentum 提供，对所有卡组相同。卡组资源和 `gen_atlantis.py` 里残留的 `shiftUpgrade*` 字段会被 Unity 忽略。
+- **加成页之后直接开始下一轮**：不再回主菜单，而是从 `LoopMap`（最近一个不保留进度的区域，即 Zeusonia）重新开一局；`LoopMap` 写进存档（`loopMapName`）。每一轮都会重播 Zeusonia 的开场叙述。
+- 加成数值是临时的一套（不是 GDD 原表），都在 `Resources/ChronusBonuses.asset` 里。
+
+### 2026-11-11 ~ 11-14（**未 commit**）
+- **Corrosion**（第二关 Drowned Sailor / Captain）：见 §6。
+- **End Turn 之后锁住手牌**：`CardUI` 只在玩家阶段允许出牌，其余时间手牌盖一层灰色（之前 End Turn 后还能出牌）。
+- **第三关 Hephaestia、第四关 The Abyss**：内容由 `tools/content/gen_levels34.py` 生成（会先跑 `gen_atlantis.py`，Atlantis 的 `nextMap` 指向 Hephaestia）。新增：`StatusEffectBehavior.Burn`、`EncounterData.burnOnHit / burnRounds / corrosionStatusName`、`MapData.terrainColor / terrainTipColor`、没有祝福卡组的区域也能播放结局叙述（`EncounterStoryDirector.HandlesVictory`）。赫菲斯托斯卡组和第四关的敌人是新设计（团队文档里没有）。
+- **Playtest bot**：`Debug/PlaytestBot.cs`，启动参数 `--playtest <目录> --playtest-bot <轮数>`，按规则真打每一场战斗（躲攻击、出牌、Shift、Guard），把每场结果写进 `report.md`，用来粗看数值。脚本化 playtest 现在覆盖四关、战败路径。
+- **数值调整（11-14）**：bot 第一轮 20 血就通关，所以第二到第四关的敌人血量和伤害全部上调（第一关不动），Chronus 加成表加长（Vitality +4×5、Fortune ×4、Focus ×2、Momentum ×4，费用 2 到 8）。调整后 bot 5 轮：第 1 轮死于赫菲斯托斯，第 3 轮死于 Banshee，其余通关。详见 `docs/level3-hephaestia.md` §8。
+- **新卡 20 张（每个卡组 5 张）**：Steampunk / Zeus 的新卡在 `Scriptable Objects/Cards/New Cards/`（各关共用，也加进了 Zeusonia 的奖励池）；Poseidon / Hephaestus 的新卡在各自目录。全部由生成脚本写出，卡图复用旧图。列表见 `docs/level3-hephaestia.md` §4、§7 和 `docs/level2-atlantis.md` §4。
+- Python 工具：这台机器的系统 python3 没有 Pillow，要用装了 Pillow 的 venv 来跑生成脚本。
+
 ---
 
 ## 6. 已知问题
 
 - **第二关没有真人试玩**：数值未经验证（72 HP 波塞冬 + 珊瑚墙 + Tidal Wave，对上可以 Shift 的玩家）。
 - **波塞冬美术**：目前是宙斯着色（手里还是闪电），GDD 里的半章鱼形象需要正式美术。
-- **波塞冬卡组**：要到第三关才能真正使用；现在只有自动化 playtest 覆盖。
-- **Corrosion**（溺尸的腐蚀伤害）未实现，目前是普通物理伤害。
+- **第三、四关没有真人试玩**；美术全部是着色拷贝，背景是着色的蒸汽朋克城市（见两关文档的 Open questions）。
+- **第二到第四关共用同一套奖励卡拷贝**（`Atlantis/Reward Cards`），改一张会影响三关。
+- **Corrosion**（2026-11-11 已实现）：Drowned Sailor / Drowned Captain 每 3 回合一次腐蚀攻击（有横幅和 CORROSIVE 徽章预告），命中后玩家接下来 2 个回合开始时各 -1 AP；再次命中只重新计时，不叠加；离开格子或 Dodge 可躲开，护盾不行。数值在两个 Encounter 资产的 `corrosiveAttackEvery / corrosionTurns / corrosionAPLoss`。未经真人试玩。
 - **帧动画只做了主角**；敌人仍是程序动画。
+- **Chronus 加成未经真人试玩**：Focus（每场 +1 DF）可能让 Shift 过强（见 `docs/level1-zeusonia.md` §7）；没有重置 Chronus 进度的入口。
 - **没有 EditMode/PlayMode 单元测试**（`Assets/Tests/` 不存在），目前只有自动化 playtest。
 - **作业相关**：作业要求 Unity 2022.3，本项目是 Unity 6，需要和老师确认；截止日 10/30 已过；GDD 里的 Project Link 仍是 `[Insert Link]`。
 
@@ -146,11 +169,8 @@
 
 ## 7. 建议的下一步
 
-1. 按用户指示 commit 未提交内容，建议拆成两个 commit：
-   - `feat: hero frame animation cut from the protagonist art`（帧动画 + 生成脚本 + 证据）；
-   - `chore: open the main menu scene when the project opens`。
-   `Jersey10 SDF.asset` 的 diff 先还原或单独处理。
+1. 按用户指示 commit Chronus 加成页的改动（`Jersey10 SDF.asset` 的 diff 先还原或单独处理）。
 2. 作业收尾（用户自己操作）：上传 zip，把链接填进 GDD，导出 PDF，提交 Gradescope，填 reflection form。
 3. 真人试玩第二关并调数值；然后把 `feat/level-2-atlantis` 合并到 `main`。
 4. 加自动化测试（`/test-setup`）：奖励、商人扣金币/Aether、地图连通性、Shift 加成、存档往返。
-5. game-brief build order 剩余项：Shift 页面（拖动排序、卡组搭配加成）、Divine Focus 回复规则、Chronus 循环间加成表、正式音乐和美术。
+5. game-brief build order 剩余项：Shift 顺序和卡组搭配加成（原 Shift 页已删除，需要重新决定放在哪里）、Divine Focus 回复规则、把 Chronus 加成表换成 GDD 的正式内容、正式音乐和美术。

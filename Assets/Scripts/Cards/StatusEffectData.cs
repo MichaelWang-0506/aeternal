@@ -34,6 +34,8 @@ namespace Aeternal.Cards
         Dodge,          // Dodge the next attack
         Blackout,       // Unable to act for a turn
         Caged,          // Water cage: behaviorValue damage at round end, plus growthPerRound for each round already caged
+        Corrosion,      // Lose behaviorValue AP at the start of each turn while it lasts; never stacks
+        Burn,           // Lose behaviorValue fire damage per stack at round end; stacks add up
         // Add more behaviors as needed
     }
 }

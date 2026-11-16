@@ -377,6 +377,14 @@ namespace Aeternal.UI
                             list.Add(new Badge { key = "cage", icon = ProceduralSprites.Drop(), color = style.cageColor,
                                 value = s.remainingRounds.ToString(), detail = "CAGE" });
                             break;
+                        case StatusEffectBehavior.Corrosion:
+                            list.Add(new Badge { key = "corrosion", icon = ProceduralSprites.Drop(), color = style.corrosionColor,
+                                value = $"-{s.behaviorData.behaviorValue} AP", detail = (string.IsNullOrEmpty(s.id) ? "Corroded" : s.id).ToUpperInvariant() });
+                            break;
+                        case StatusEffectBehavior.Burn:
+                            list.Add(new Badge { key = "burn", icon = ProceduralSprites.Drop(), color = style.burnColor,
+                                value = s.stacks.ToString(), detail = $"BURN {s.remainingRounds}r" });
+                            break;
                         default:
                             string id = !string.IsNullOrEmpty(s.id) ? s.id : behavior.ToString();
                             list.Add(new Badge { key = id, color = style.otherStatusColor,
@@ -456,6 +464,7 @@ namespace Aeternal.UI
                 sb.Append(Arrows[d]);
             }
             sb.Append($"  {enemy.baseDamage} dmg");
+            if (enemy.BurnOnHit > 0) sb.Append($" +{enemy.BurnOnHit} burn");
             string text = sb.ToString();
             if (text == lastIntent) return;
             if (lastIntent != null) intentPop = 1f;

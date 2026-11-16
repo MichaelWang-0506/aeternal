@@ -35,6 +35,18 @@ namespace Aeternal.Enemies
         /// <summary>The encounter's sprite tint; hit flashes return to it.</summary>
         public Color SpriteTint { get; private set; } = Color.white;
 
+        /// <summary>
+        /// A status this round's attack leaves on the player if it lands (null: none), and how
+        /// many round ends it lasts. Set for a round by the encounter's director.
+        /// </summary>
+        public StatusEffectData OnHitStatus { get; set; }
+        public int OnHitStatusRounds { get; set; }
+
+        /// <summary>Burn every landed attack leaves on the player (0: none), and its length in round ends.</summary>
+        public int BurnOnHit { get; private set; }
+        public int BurnRounds { get; private set; }
+        static readonly StatusEffectData BurnStatus = new StatusEffectData { statusId = "Burn", behavior = StatusEffectBehavior.Burn, behaviorValue = 1 };
+
         public event Action OnIntentChanged;
         /// <summary>Fired when the enemy executes its attack. Arg is true if it hit the player.</summary>
         public event Action<bool> OnAttackExecuted;
@@ -79,6 +91,8 @@ namespace Aeternal.Enemies
             damageType = data.damageType;
             canAOE = data.canAOE;
             turnsBetweenAttacks = Mathf.Max(1, data.turnsBetweenAttacks);
+            BurnOnHit = data.burnOnHit;
+            BurnRounds = data.burnRounds;
 
             if (health == null) health = GetComponent<HealthComponent>();
             if (data.stats != null && health != null)
@@ -208,8 +222,17 @@ namespace Aeternal.Enemies
                 if (hc != null)
                 {
                     int healthBefore = hc.getHealth;
-                var dmg = new DamageInfo(baseDamage, damageType);
+                    var playerStatus = player.GetComponent<Aeternal.Status.StatusManager>();
+                    bool dodged = playerStatus.HasStatusBehavior(StatusEffectBehavior.Dodge);
+                    var dmg = new DamageInfo(baseDamage, damageType);
                     hc.TakeDamage(dmg);
+                    if (OnHitStatus != null && !dodged)
+                    {
+                        // A hit on someone already afflicted starts the count again, without stacking.
+                        int stacks = playerStatus.HasStatusBehavior(OnHitStatus.behavior) ? 0 : 1;
+                        playerStatus.AddStatus(OnHitStatus.statusId, stacks, OnHitStatusRounds, OnHitStatus);
+                    }
+                    if (BurnOnHit > 0 && !dodged) playerStatus.AddStatus(BurnStatus.statusId, BurnOnHit, BurnRounds, BurnStatus);
                     int healthAfter = hc.getHealth;
                     int actualDamage = healthBefore - healthAfter;
 

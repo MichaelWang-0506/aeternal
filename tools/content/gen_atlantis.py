@@ -149,7 +149,10 @@ for card, src in [('Trident Strike', 'Thunder/thunderspear.png'), ('Wave Push', 
                   ('Water Cage', 'Steampunk/Recycle.png'), ('Hidden Wave', 'Steampunk/steammist.png'),
                   ("Ocean's Blessing", 'Thunder/thundersrage.png'), ("Ocean's Protection", 'Thunder/thunderarmor.png'),
                   ("Ocean's Flow", 'Steampunk/BackflipKick.png'), ('Ocean Block', 'Thunder/teleport.png'),
-                  ('Suffocation', 'Steampunk/Disembowel.png'), ('Breakout', 'Thunder/ThunderStrike.png')]:
+                  ('Suffocation', 'Steampunk/Disembowel.png'), ('Breakout', 'Thunder/ThunderStrike.png'),
+                  ('Riptide', 'Steampunk/swordswing.png'), ('Tidal Surge', 'Steampunk/Smash.png'),
+                  ('Coral Bloom', 'Steampunk/Rotate.png'), ('Healing Spring', 'Steampunk/Sacrifice.png'),
+                  ('Maelstrom', 'Thunder/Extraction.png')]:
     file = card.lower().replace("'", '').replace(' ', '_') + '.png'
     CARD_ART[card] = (recolor('Assets/Images/' + src, A + 'Cards/' + file, [(sea_test, seaward)]),
                       sprite_id('Assets/Images/' + src))
@@ -208,7 +211,7 @@ def lines(dialogue, indent='  '):
 DAMAGE, HEAL, SHIELD, AP, DF, DRAW, RECYCLE, MOVE, STATUS, ERASE, TERRAIN, EXTEND, CONSUME = range(13)
 SELF, ENEMY = 0, 1
 PHYSICAL, TRUE_DMG, FIRE, LIGHTNING, WATER = 0, 1, 2, 3, 4
-NO_BEHAVIOR, BLEED, DODGE, BLACKOUT, CAGED = range(5)
+NO_BEHAVIOR, BLEED, DODGE, BLACKOUT, CAGED, CORROSION, BURN = range(7)
 BEHIND, PREVIOUS = 0, 1
 ALWAYS, TERRAIN_BEHIND = 0, 1
 CAGE = ('Caged', CAGED, 5, 2)          # statusId, behavior, damage per round, growth per round
@@ -230,7 +233,8 @@ STUN = ('Blackout', BLACKOUT, 0, 0)
 POSEIDON = {}
 RARITY = {'Common': 0, 'Uncommon': 1, 'Rare': 2}
 POSEIDON_RARITY = {"Ocean's Protection": 'Uncommon', "Ocean's Blessing": 'Uncommon', 'Water Cage': 'Uncommon',
-                   'Breakout': 'Rare', 'Suffocation': 'Rare'}
+                   'Breakout': 'Rare', 'Suffocation': 'Rare',
+                   'Coral Bloom': 'Uncommon', 'Healing Spring': 'Uncommon', 'Maelstrom': 'Rare'}
 def card(name, card_id, cost, desc, effects):
     rarity = RARITY[POSEIDON_RARITY.get(name, 'Common')]
     body = (f'  id: {card_id}\n  title: \n  description: {q(desc)}\n  artwork: {sprite_ref(CARD_ART[name])}\n'
@@ -264,6 +268,18 @@ card('Breakout', 'poseidon_breakout', 2,
      'Break the water cage: deal 6 water damage for each round it had left.',
      [effect(CONSUME, 6, dmg=WATER, status=CAGE)])
 
+# More Poseidon cards (2026-11-14, ours: the document's list ends with Breakout).
+card('Riptide', 'poseidon_riptide', 1, 'Deal 3 water damage, then move counterclockwise once.',
+     [effect(DAMAGE, 3, dmg=WATER), effect(MOVE, -1, target=SELF)])
+card('Tidal Surge', 'poseidon_tidal_surge', 2, 'Deal 9 water damage.', [effect(DAMAGE, 9, dmg=WATER)])
+card('Coral Bloom', 'poseidon_coral_bloom', 1,
+     'Raise terrain behind the enemy for 3 rounds. Two terrains become a water cage.',
+     [effect(TERRAIN, 3, 1, status=CAGE, place=BEHIND)])
+card('Healing Spring', 'poseidon_healing_spring', 1, 'Restore 5 health.', [effect(HEAL, 5, target=SELF)])
+card('Maelstrom', 'poseidon_maelstrom', 3,
+     'Cage the enemy in water for 2 rounds: 5 damage at round end, 2 more for each round it holds.',
+     [effect(STATUS, 1, 2, status=CAGE)])
+
 def deck_entries(pairs):
     return ''.join(f'\n  - card: {ref(g)}\n    count: {n}' for g, n in pairs)
 
@@ -296,13 +312,77 @@ ZEUS_REWARDS = [copy_card(f'Assets/Scriptable Objects/Cards/Zeus Deck/Zeus Cards
                 for src in ['Thunder Strike', 'Gnaw', 'Thunder Spear', 'Thunder Armor', 'Combo Punch', 'Teleport',
                             'Extraction', "Thunder's Rage"]]
 
+# ---- More cards for the Steampunk and Zeus decks (2026-11-14). New assets used by every level
+# (there is no Level 1 original to keep apart), with Level 1 art: the card shows its own name.
+def orig_art(rel):
+    meta = open(p('Assets/Images/' + rel + '.meta')).read()
+    return (re.search(r'guid: (\w+)', meta).group(1), sprite_id('Assets/Images/' + rel))
+
+N = 'Assets/Scriptable Objects/Cards/New Cards/'
+folder('Assets/Scriptable Objects/Cards/New Cards/Steampunk')
+folder('Assets/Scriptable Objects/Cards/New Cards/Zeus')
+BLEEDING = ('Bleeding', BLEED, 1, 0)
+DODGING = ('Dodge', DODGE, 0, 0)
+def new_card(deck, name, card_id, cost, rarity, desc, art, effects):
+    body = (f'  id: {card_id}\n  title: \n  description: {q(desc)}\n  artwork: {sprite_ref(orig_art(art))}\n'
+            f'  costAP: {cost}\n  rarity: {RARITY[rarity]}\n  effects:' + ''.join(effects) + '\n')
+    return asset(N + f'{deck}/{name}.asset', 'CardData', name, body)
+
+NEW_STEAMPUNK = [
+    new_card('Steampunk', 'Rivet Shot', 'rivet_shot', 1, 'Common', 'Deal 5 damage.', 'Steampunk/SkullSmash.png',
+             [effect(DAMAGE, 5)]),
+    new_card('Steampunk', 'Sidestep', 'sidestep', 2, 'Common', 'Move counterclockwise once. Gain 4 shield.',
+             'Steampunk/Rotate.png', [effect(MOVE, -1, target=SELF), effect(SHIELD, 4, target=SELF)]),
+    new_card('Steampunk', 'Field Repair', 'field_repair', 1, 'Uncommon', 'Restore 4 health.', 'Steampunk/Recycle.png',
+             [effect(HEAL, 4, target=SELF)]),
+    new_card('Steampunk', 'Pressure Valve', 'pressure_valve', 0, 'Uncommon', 'Draw 1 card.', 'Steampunk/steammist.png',
+             [effect(DRAW, 1, target=SELF)]),
+    new_card('Steampunk', 'Hemorrhage', 'hemorrhage', 2, 'Rare', 'Apply 3 Bleed for 3 rounds (3 damage at each round end).',
+             'Steampunk/bloodreaper.png', [effect(STATUS, 3, 3, status=BLEEDING)]),
+]
+NEW_ZEUS = [
+    new_card('Zeus', 'Storm Step', 'zeus_storm_step', 1, 'Common', 'Move counterclockwise once, then deal 3 lightning damage.',
+             'Thunder/teleport.png', [effect(MOVE, -1, target=SELF), effect(DAMAGE, 3, dmg=LIGHTNING)]),
+    new_card('Zeus', 'Chain Lightning', 'zeus_chain_lightning', 2, 'Uncommon', 'Deal 4 lightning damage twice.',
+             'Thunder/ThunderStrike.png', [effect(DAMAGE, 4, dmg=LIGHTNING), effect(DAMAGE, 4, dmg=LIGHTNING)]),
+    new_card('Zeus', 'Static Charge', 'zeus_static_charge', 1, 'Uncommon', 'Gain 1 Divine Focus. Draw 1 card.',
+             'Thunder/Extraction.png', [effect(DF, 1, target=SELF), effect(DRAW, 1, target=SELF)]),
+    new_card('Zeus', 'Overload', 'zeus_overload', 0, 'Uncommon', 'Gain 2 Action Points. Take 3 lightning damage.',
+             'Thunder/thundersrage.png', [effect(AP, 2, target=SELF), effect(DAMAGE, 3, target=SELF, dmg=LIGHTNING)]),
+    new_card('Zeus', 'Eye of the Storm', 'zeus_eye_of_the_storm', 2, 'Rare', 'Gain Dodge: negate the next enemy attack.',
+             'Thunder/thunderarmor.png', [effect(STATUS, 1, 1, target=SELF, status=DODGING)]),
+]
+REWARDS += NEW_STEAMPUNK
+ZEUS_REWARDS += NEW_ZEUS
+
+def add_to_pool(rel, field, guids):
+    """Appends cards to a list field of a hand-made asset (Zeusonia), once."""
+    text = open(p(rel), newline='').read()
+    start = text.index(f'  {field}:\n') + len(f'  {field}:\n')
+    end = start
+    while text.startswith('  - ', end):
+        end = text.index('\n', end) + 1
+    add = ''.join(f'  - {ref(g)}\n' for g in guids if g not in text[start:end])
+    write(rel, text[:end] + add + text[end:])
+
+add_to_pool('Assets/Scriptable Objects/Maps/Zeusonia.asset', 'cardRewardPool', NEW_STEAMPUNK)
+add_to_pool('Assets/Scriptable Objects/Maps/Zeusonia.asset', 'stormShardPool', NEW_ZEUS)
+
 # ---- Enemies
 def stats(name, hp):
     return asset(S + f'Enemies/{name} Stats.asset', 'PlayerStats', f'{name} Stats',
                  f'  maxHealth: {hp}\n  allowOverheal: 0\n  maxAP: 3\n  maxDF: 2\n  baseDefense: 0\n')
 
+def corrosion(every):
+    if not every:
+        return ''
+    return (f'  corrosiveAttackEvery: {every}\n  corrosionTurns: 2\n  corrosionAPLoss: 1\n'
+            '  corrosiveAttackName: CORROSIVE STRIKE\n'
+            f'  corrosiveWarning: {q("If this blow lands, you lose 1 AP for 2 turns. Step aside or Dodge.")}\n'
+            '  corrosiveBadge: CORROSIVE\n')
+
 def encounter(name, eid, hp, dmg, dtype, aoe, sprite, intro, boss=False, elite=False, scale=1.0,
-              terrain_every=0, charged_every=0, extra=''):
+              terrain_every=0, charged_every=0, corrosive_every=0, extra=''):
     g = stats(name, hp)
     body = (f'  encounterId: {eid}\n  displayName: {name}\n  isBoss: {int(boss)}\n  isElite: {int(elite)}\n'
             f'  stormy: 0\n  stats: {ref(g)}\n  baseDamage: {dmg}\n  damageType: {dtype}\n  canAOE: {int(aoe)}\n'
@@ -310,23 +390,23 @@ def encounter(name, eid, hp, dmg, dtype, aoe, sprite, intro, boss=False, elite=F
             f'  spriteTint: {{r: 1, g: 1, b: 1, a: 1}}\n  spriteScale: {scale}\n'
             f'  terrainEvery: {terrain_every}\n  terrainRounds: 2\n  terrainName: CORAL WALL\n'
             f'  terrainWarning: {q("Coral bursts from the sea floor beside you. You can" + chr(39) + "t step there.")}\n'
-            f'  chargedAttackEvery: {charged_every}\n' + extra +
+            f'  chargedAttackEvery: {charged_every}\n' + corrosion(corrosive_every) + extra +
             '  introDialogue:' + lines(intro) + '\n')
     return asset(S + f'Enemies/{name} Encounter.asset', 'EncounterData', f'{name} Encounter', body)
 
-sailor = encounter('Drowned Sailor', 'drowned_sailor', 20, 4, PHYSICAL, False, 'drowned_sailor', [
+sailor = encounter('Drowned Sailor', 'drowned_sailor', 30, 5, PHYSICAL, False, 'drowned_sailor', [
     ('Drowned Sailor', 'Ship went down with all hands. The sea kept us. It will keep you.'),
-    ('The Ruler', 'I have been dead before. It did not take.')])
-lurker = encounter('Reef Lurker', 'reef_lurker', 16, 3, WATER, True, 'reef_lurker', [
+    ('The Ruler', 'I have been dead before. It did not take.')], corrosive_every=3)
+lurker = encounter('Reef Lurker', 'reef_lurker', 26, 4, WATER, True, 'reef_lurker', [
     ('', 'Something green and grinning uncurls from the coral.')])
-captain = encounter('Drowned Captain', 'drowned_captain', 34, 4, PHYSICAL, False, 'drowned_captain', [
+captain = encounter('Drowned Captain', 'drowned_captain', 48, 6, PHYSICAL, False, 'drowned_captain', [
     ('Drowned Captain', 'Poseidon gave me the reef to guard. Every wall of it answers to me.'),
     ('Drowned Captain', 'Run if you like. The coral will close the way.')],
-    elite=True, scale=1.15, terrain_every=2)
-tidecaller = encounter('Tidecaller', 'tidecaller', 30, 5, WATER, True, 'tidecaller', [
+    elite=True, scale=1.15, terrain_every=2, corrosive_every=3)
+tidecaller = encounter('Tidecaller', 'tidecaller', 44, 6, WATER, True, 'tidecaller', [
     ('Tidecaller', 'The tide answers my call. Three squares at once, mortal. Can you dance?')],
     elite=True, scale=1.15)
-poseidon = encounter('Poseidon', 'poseidon', 72, 4, WATER, True, 'poseidon', [
+poseidon = encounter('Poseidon', 'poseidon', 90, 5, WATER, True, 'poseidon', [
     ('', 'At the heart of the sunken city, a throne of coral. The lord of the sea rises from it.'),
     ('Poseidon', 'My brother let you climb his mountain. The sea is not so forgiving.'),
     ('The Ruler', 'I took his thunder. I will take your tide.'),
@@ -344,7 +424,8 @@ atlantis = asset(S + 'Atlantis.asset', 'MapData', 'Atlantis',
     '  shiftDecks: []\n'
     f'  encounters:\n  - {ref(sailor)}\n  - {ref(lurker)}\n  - {ref(captain)}\n  - {ref(poseidon)}\n'
     '  cardRewardPool:' + ''.join(f'\n  - {ref(g)}' for g in REWARDS) + '\n'
-    '  onRegionClearedScene: MainMenu\n  showMap: 1\n  nextMap: {fileID: 0}\n  keepsProgress: 1\n'
+    '  onRegionClearedScene: MainMenu\n  showMap: 1\n'
+    f"  nextMap: {ref(guid('Assets/Scriptable Objects/Hephaestia/Hephaestia.asset'))}\n  keepsProgress: 1\n"
     '  openingNarrative:' + lines([
         ('', 'The storm broke, and the ruler fell with the rain, down through the clouds and into the sea.'),
         ('', 'Beneath the waves lay a city he knew: his own harbour capital, sunk long ago, now Atlantis, the realm of Poseidon.'),
@@ -353,7 +434,8 @@ atlantis = asset(S + 'Atlantis.asset', 'MapData', 'Atlantis',
     ]) + '\n'
     f'  blessingDeck: {ref(core)}\n'
     '  stormShardPool:' + ''.join(f'\n  - {ref(POSEIDON[n])}' for n in
-                                  ['Ocean Block', "Ocean's Protection", "Ocean's Blessing", 'Suffocation', 'Breakout', 'Trident Strike']) + '\n'
+                                  ['Ocean Block', "Ocean's Protection", "Ocean's Blessing", 'Suffocation', 'Breakout', 'Trident Strike',
+                                   'Riptide', 'Tidal Surge', 'Coral Bloom', 'Healing Spring', 'Maelstrom']) + '\n'
     '  blessingNarrative:' + lines([
         ('Poseidon', 'You hold your breath well, mortal. Very well. Even the sea must give way to some things.'),
         ('Poseidon', 'Take my blessing, and the tide with it. Build your walls; drown your enemies in them.'),

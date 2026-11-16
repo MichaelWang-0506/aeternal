@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e18f6374be14b4ccd9db12d67257ed96, type: 3}
+  m_Name: Thanatos Encounter
+  m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Encounters.EncounterData
+  encounterId: thanatos_rematch
+  displayName: "Thanatos"
+  isBoss: 1
+  isElite: 0
+  stormy: 0
+  stats: {fileID: 11400000, guid: 36364130de065d75825c1d3a1dfcaba4, type: 2}
+  baseDamage: 7
+  damageType: 0
+  canAOE: 1
+  turnsBetweenAttacks: 1
+  sprite: {fileID: -4004968108392325946, guid: cf25d3c229b753147b22eab40f855bd9, type: 3}
+  spriteTint: {r: 1, g: 1, b: 1, a: 1}
+  spriteScale: 1.0
+  terrainEvery: 2
+  terrainRounds: 2
+  terrainName: BONE WALL
+  terrainWarning: "Bones rise from the dark beside you. You can't step there."
+  corrosiveAttackEvery: 4
+  corrosionTurns: 2
+  corrosionAPLoss: 1
+  corrosionStatusName: Chilled
+  corrosiveAttackName: GRAVE CHILL
+  corrosiveWarning: "If this blow lands, the cold of the grave takes 1 AP from you for 2 turns. Step aside or Dodge."
+  corrosiveBadge: GRAVE CHILL
+  chargedAttackEvery: 3
+  chargedAttackMultiplier: 2
+  chargedAttackName: BRINGER OF DEATH
+  chargeTitle: DEATH'S REACH
+  chargeWarning: "Thanatos raises his scythe. Next round it sweeps every square but one!"
+  chargeRelease: "Only one square is beyond the scythe. Move!"
+  introDialogue:
+  - speaker: ""
+    text: "At the bottom of the Abyss there is no ground, only stars. Death is waiting, as he was the first time."
+  - speaker: "Thanatos"
+    text: "Three gods kneel, and still you walk toward me. You learned nothing from dying."
+  - speaker: "The Ruler"
+    text: "I learned how. I do not intend to do it again."
+  - speaker: "Thanatos"
+    text: "Then come, little king. Show me what Chronus thinks is worth all this."

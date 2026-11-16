@@ -70,7 +70,24 @@ namespace Aeternal.Stats
             return shields.Sum(s => s.amount);
         }
 
-        public int GetMaxHealth() => statsRef != null ? statsRef.maxHealth : 0;
+        /// <summary>Max health added on top of the stats asset for this fight (Chronus's bonus).</summary>
+        private int bonusMaxHealth;
+
+        public int GetMaxHealth() => statsRef != null ? statsRef.maxHealth + bonusMaxHealth : 0;
+
+        /// <summary>
+        /// Raises max health for this fight without touching the stats asset. Health that was
+        /// full stays full.
+        /// <example><code>playerHealth.AddMaxHealth(5); // 100/100 becomes 105/105</code></example>
+        /// </summary>
+        public void AddMaxHealth(int amount)
+        {
+            if (amount <= 0 || statsRef == null) return;
+            bool wasFull = currentHealth >= GetMaxHealth();
+            bonusMaxHealth += amount;
+            if (wasFull) currentHealth = GetMaxHealth();
+            RaiseHealthChanged();
+        }
 
         /// <summary>
         /// Force current health to a specific value (used to carry HP between fights in a run).
@@ -148,7 +165,7 @@ namespace Aeternal.Stats
             }
             else
             {
-                currentHealth = Mathf.Min(statsRef.maxHealth, currentHealth + amount);
+                currentHealth = Mathf.Min(GetMaxHealth(), currentHealth + amount);
             }
 
             RaiseHealthChanged();

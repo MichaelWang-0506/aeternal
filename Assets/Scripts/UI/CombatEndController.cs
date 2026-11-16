@@ -147,6 +147,10 @@ namespace Aeternal.UI
         private void ShowDefeat()
         {
             if (defeatPanel != null) defeatPanel.SetActive(true);
+            // In a run, defeat isn't the end: Chronus's page, then the loop starts over.
+            var run = RunManager.Instance;
+            var label = defeatContinueButton != null ? defeatContinueButton.GetComponentInChildren<TMPro.TMP_Text>() : null;
+            if (label != null && run != null && run.HasActiveRun) label.text = "Continue";
         }
 
         /// <summary>

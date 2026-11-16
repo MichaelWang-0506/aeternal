@@ -76,6 +76,29 @@ namespace Aeternal.Encounters
         [Tooltip("Banner when the charged attack is telegraphed.")]
         public string chargeRelease = "Only one square is safe.";
 
+        [Header("Corrosive attack (drowned corpses)")]
+        [Tooltip("Every Nth round the enemy's attack is corrosive (0 = never): if it lands, the player is " +
+                 "corroded. Dodging it or leaving the square avoids it; a shield does not.")]
+        public int corrosiveAttackEvery = 0;
+        [Tooltip("Turns the player stays corroded. A new hit starts the count again; it never stacks.")]
+        public int corrosionTurns = 2;
+        [Tooltip("AP lost at the start of each corroded turn.")]
+        public int corrosionAPLoss = 1;
+        [Tooltip("What the status is called on the player (popup and badge).")]
+        public string corrosionStatusName = "Corroded";
+        public string corrosiveAttackName = "CORROSIVE STRIKE";
+        [Tooltip("Banner when the corrosive attack is telegraphed.")]
+        public string corrosiveWarning = "If this blow lands, you lose 1 AP for 2 turns. Step aside or Dodge.";
+        [Tooltip("Badge on the enemy's HUD for that round.")]
+        public string corrosiveBadge = "CORROSIVE";
+
+        [Header("Burning attacks (fire enemies)")]
+        [Tooltip("Burn every landed attack leaves on the player (0 = none): that much fire damage at each " +
+                 "round end while it lasts. More hits add up. Dodging or leaving the square avoids it.")]
+        public int burnOnHit = 0;
+        [Tooltip("Round ends the Burn lasts, counting the round it lands in.")]
+        public int burnRounds = 2;
+
         [Header("Story (optional)")]
         [Tooltip("Shown before the first turn.")]
         public List<DialogueLine> introDialogue = new List<DialogueLine>();

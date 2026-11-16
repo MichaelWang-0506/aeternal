@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e18f6374be14b4ccd9db12d67257ed96, type: 3}
+  m_Name: Reaper's Herald Encounter
+  m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Encounters.EncounterData
+  encounterId: reapers_herald
+  displayName: "Reaper's Herald"
+  isBoss: 0
+  isElite: 1
+  stormy: 0
+  stats: {fileID: 11400000, guid: 5634e18dcdba5a0d983fc01108e541f7, type: 2}
+  baseDamage: 8
+  damageType: 0
+  canAOE: 0
+  turnsBetweenAttacks: 1
+  sprite: {fileID: -2011081452543692480, guid: 4d1a9e0ba9885b80b7ac44a43e477a04, type: 3}
+  spriteTint: {r: 1, g: 1, b: 1, a: 1}
+  spriteScale: 1.15
+  terrainEvery: 2
+  terrainRounds: 2
+  terrainName: BONE WALL
+  terrainWarning: "Bones rise from the dark beside you. You can't step there."
+  corrosiveAttackEvery: 3
+  corrosionTurns: 2
+  corrosionAPLoss: 1
+  corrosionStatusName: Chilled
+  corrosiveAttackName: GRAVE CHILL
+  corrosiveWarning: "If this blow lands, the cold of the grave takes 1 AP from you for 2 turns. Step aside or Dodge."
+  corrosiveBadge: GRAVE CHILL
+  introDialogue:
+  - speaker: "Reaper's Herald"
+    text: "My lord has not forgotten your name. He asked me to carry it back to him."
+  - speaker: "The Ruler"
+    text: "I will bring it myself."

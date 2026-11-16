@@ -139,6 +139,11 @@ namespace Aeternal.Combat
 
                 deckManager.InitializeDeckFromCards(run.RunDeck);
 
+                // Chronus's bonuses, bought between loops: more max health and Divine Focus.
+                var chronus = ChronusProgress.Current;
+                playerHealth.AddMaxHealth(chronus.Total(ChronusBonusKind.MaxHealth));
+                playerResources.AddMaxDF(chronus.Total(ChronusBonusKind.DivineFocus));
+
                 if (run.CarriedHealth > 0)
                 {
                     playerHealth.SetCurrentHealth(run.CarriedHealth);
@@ -187,6 +192,14 @@ namespace Aeternal.Combat
             }
 
             playerResources.RefillAP();
+            var corrosion = playerHealth.GetComponent<Aeternal.Status.StatusManager>().GetStatusByBehavior(StatusEffectBehavior.Corrosion);
+            if (corrosion != null)
+            {
+                int lost = corrosion.behaviorData.behaviorValue;
+                playerResources.ModifyAP(-lost);
+                Aeternal.FX.CombatFXManager.Instance?.FloatAt(playerHealth.transform.position, $"-{lost} AP", Aeternal.FX.BattlefieldStyle.Load().corrosionColor);
+                Aeternal.UI.ActionLog.Instance?.AddMessage($"Corrosion: -{lost} AP this turn");
+            }
             if (playerResources.refillDFAtRoundStart) playerResources.RefillDF();
             handDisplay.RefreshHand();
 

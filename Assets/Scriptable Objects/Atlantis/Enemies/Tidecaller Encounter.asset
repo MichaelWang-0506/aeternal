@@ -18,7 +18,7 @@ MonoBehaviour:
   isElite: 1
   stormy: 0
   stats: {fileID: 11400000, guid: e4c3a1f689085ef1ac929bb77d19617c, type: 2}
-  baseDamage: 5
+  baseDamage: 6
   damageType: 4
   canAOE: 1
   turnsBetweenAttacks: 1

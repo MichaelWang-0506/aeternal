@@ -82,8 +82,6 @@ namespace Aeternal.Map
 
         void Update()
         {
-            // GDD: Space opens the Shift page before combat.
-            if (!busy && !PauseMenu.IsPaused && Input.GetKeyDown(KeyCode.Space)) ShowShift();
             foreach (var (rect, phase) in pulsing)
             {
                 if (rect == null) continue;
@@ -153,11 +151,6 @@ namespace Aeternal.Map
             deckButton.anchorMin = deckButton.anchorMax = deckButton.pivot = new Vector2(0f, 1f);
             deckButton.anchoredPosition = new Vector2(40f, -240f);
             deckButton.sizeDelta = new Vector2(240f, 64f);
-
-            var shiftButton = MakeButton(root, "Shift (Space)", ShowShift);
-            shiftButton.anchorMin = shiftButton.anchorMax = shiftButton.pivot = new Vector2(0f, 1f);
-            shiftButton.anchoredPosition = new Vector2(296f, -240f);
-            shiftButton.sizeDelta = new Vector2(240f, 64f);
 
             mapArea = Rect("Map", root);
             mapArea.anchorMin = mapArea.anchorMax = mapArea.pivot = new Vector2(0.5f, 0.5f);
@@ -398,19 +391,6 @@ namespace Aeternal.Map
         }
 
         int MaxHealth() => run.PlayerMaxHealth > 0 ? run.PlayerMaxHealth : int.MaxValue;
-
-        /// <summary>The Shift page: Shift effects per deck and their Aether upgrades.</summary>
-        void ShowShift()
-        {
-            if (busy) return;
-            busy = true;
-            ShiftPanel.Show(run, () =>
-            {
-                busy = false;
-                run.Save();
-                Redraw();
-            });
-        }
 
         /// <summary>The awakened god decks for the summary line, e.g. "  ·  Zeus: 9".</summary>
         string GodDecks()

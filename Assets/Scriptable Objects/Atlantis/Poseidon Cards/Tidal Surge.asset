@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48684741d3f20674fb0731f745997a0f, type: 3}
+  m_Name: Tidal Surge
+  m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Cards.CardData
+  id: poseidon_tidal_surge
+  title: 
+  description: "Deal 9 water damage."
+  artwork: {fileID: 4205024740364508292, guid: 89f75832bfcc511fa6cf0be7b07672cd, type: 3}
+  costAP: 2
+  rarity: 0
+  effects:
+  - effectType: 0
+    magnitude: 9
+    durationRounds: 0
+    target: 1
+    damageType: 4
+    statusEffectData:
+      statusId: 
+      behavior: 0
+      behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 0

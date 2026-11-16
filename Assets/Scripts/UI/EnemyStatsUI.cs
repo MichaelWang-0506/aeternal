@@ -125,7 +125,8 @@ namespace Aeternal.UI
             var attackDirections = enemyController.GetAttackDirections();
             
             string intentString;
-            string dmgStr = $" ({enemyController.baseDamage} dmg)";
+            string burn = enemyController.BurnOnHit > 0 ? $" +{enemyController.BurnOnHit} burn" : "";
+            string dmgStr = $" ({enemyController.baseDamage} dmg{burn})";
             if (attackDirections.Count > 1)
             {
                 // AOE attack - show all directions and the damage it will deal

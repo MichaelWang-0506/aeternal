@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e18f6374be14b4ccd9db12d67257ed96, type: 3}
+  m_Name: Fire Knight Encounter
+  m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Encounters.EncounterData
+  encounterId: fire_knight
+  displayName: "Fire Knight"
+  isBoss: 0
+  isElite: 0
+  stormy: 0
+  stats: {fileID: 11400000, guid: ee17507e1b0a5edc8ddc4108b58b7e95, type: 2}
+  baseDamage: 6
+  damageType: 2
+  canAOE: 0
+  turnsBetweenAttacks: 1
+  sprite: {fileID: -2011081452543692480, guid: 92da86fe1c5c5b2b9809cea89e1dc06c, type: 3}
+  spriteTint: {r: 1, g: 1, b: 1, a: 1}
+  spriteScale: 1.0
+  burnOnHit: 2
+  burnRounds: 2
+  introDialogue:
+  - speaker: "Fire Knight"
+    text: "The forge has no use for a king. Only for fuel."
+  - speaker: "The Ruler"
+    text: "Then it will choke on me."

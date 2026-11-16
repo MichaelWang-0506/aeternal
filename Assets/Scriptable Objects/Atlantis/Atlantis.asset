@@ -31,9 +31,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4c2c6c8f450a5e74b4ab5f8648783fe0, type: 2}
   - {fileID: 11400000, guid: 5cbff8a70e2252ec9675a54d9a0c47c8, type: 2}
   - {fileID: 11400000, guid: b1e972ef75615b688fa432fce42b4b1a, type: 2}
+  - {fileID: 11400000, guid: 8649aa59ad0452eb88292b17695a9b71, type: 2}
+  - {fileID: 11400000, guid: e99935803e9b578dac3b4ce80a1337b2, type: 2}
+  - {fileID: 11400000, guid: 8a7c0414a71f557997b2d56c08be7475, type: 2}
+  - {fileID: 11400000, guid: 676b526c1fd65caea6b6bca3d83d1c95, type: 2}
+  - {fileID: 11400000, guid: d33c37328f215228bf2efd93606a2919, type: 2}
   onRegionClearedScene: MainMenu
   showMap: 1
-  nextMap: {fileID: 0}
+  nextMap: {fileID: 11400000, guid: 1c2f556e05a25106879b1ae9be631da2, type: 2}
   keepsProgress: 1
   openingNarrative:
   - speaker: ""
@@ -52,6 +57,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: c80388c301e150f7a3c59891e25ecc8c, type: 2}
   - {fileID: 11400000, guid: f59999f0dc705212ac91001bae5f95ef, type: 2}
   - {fileID: 11400000, guid: 42720ee6a19a590dbc0609ef2f597775, type: 2}
+  - {fileID: 11400000, guid: 58e0f212ed665b8a92febf20a42f4540, type: 2}
+  - {fileID: 11400000, guid: c8736f4d06575b9d9b383b3648b03ed4, type: 2}
+  - {fileID: 11400000, guid: 85082e4308725cbe9e95d09457d5b4ef, type: 2}
+  - {fileID: 11400000, guid: 1022c697724a5145944aad76297644e6, type: 2}
+  - {fileID: 11400000, guid: 4c7dfa204f0358eda8dbfb03ab8008d8, type: 2}
   blessingNarrative:
   - speaker: "Poseidon"
     text: "You hold your breath well, mortal. Very well. Even the sea must give way to some things."
@@ -90,5 +100,10 @@ MonoBehaviour:
     - {fileID: 11400000, guid: e49f6a4fb47b5099b38f508b589557ce, type: 2}
     - {fileID: 11400000, guid: 01401e2f1e8652c68bc55a6f25cd36ce, type: 2}
     - {fileID: 11400000, guid: cc9edcd80d5c5ad69c9dbeacb0b1a778, type: 2}
+    - {fileID: 11400000, guid: 86d32a23e785583083d734cf595b4c92, type: 2}
+    - {fileID: 11400000, guid: b10695eb4fc451a481eed8ced68c723c, type: 2}
+    - {fileID: 11400000, guid: 932420f29dd659609a1756fcd15f0ab2, type: 2}
+    - {fileID: 11400000, guid: 80b2499e7d6e5e50befa2c171f3e1671, type: 2}
+    - {fileID: 11400000, guid: b6b46c17db27528baa33aee7d8b6791a, type: 2}
   sealedChoices: 2
   replacePrice: 60

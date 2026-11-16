@@ -11,7 +11,7 @@ namespace Aeternal.UI
 {
     /// <summary>
     /// Hermus, the divine merchant (a map node): cards for gold, a Storm Shard while the
-    /// region's god deck is sealed, Aether for Shift upgrades (GDD: "trade/purchase upgrading
+    /// region's god deck is sealed, Aether for Chronus's bonuses (GDD: "trade/purchase upgrading
     /// materials"), and a once-per-visit card removal. In a region with deck-choice rewards the
     /// deck service works on any owned deck, and is remove or replace (1 of 3 cards of the same
     /// rarity from that deck's pool), once per visit. Prices and stock size come from MapData.

@@ -100,6 +100,10 @@ namespace Aeternal.Encounters
         public Color backgroundTint = new Color(0f, 0f, 0f, 0f);
         [Tooltip("Moving backdrop: smoke and embers over a city, or haze and bubbles under the sea.")]
         public RegionAmbience ambience = RegionAmbience.City;
+        [Tooltip("Colour of the terrain enemies and cards raise here (coral, magma, bone). Alpha 0: the style's own.")]
+        public Color terrainColor = new Color(0f, 0f, 0f, 0f);
+        [Tooltip("Colour of the terrain's tips. Alpha 0: the style's own.")]
+        public Color terrainTipColor = new Color(0f, 0f, 0f, 0f);
 
         [Header("Starting Deck")]
         [Tooltip("The deck the player begins this region with. Its cards are copied into the mutable run deck.")]
@@ -173,7 +177,7 @@ namespace Aeternal.Encounters
         [Tooltip("Normal cards on sale (plus one Storm Shard while the god's deck is sealed).")]
         public int shopCardCount = 4;
 
-        [Header("Aether (material for Shift upgrades)")]
+        [Header("Aether (spent on Chronus's bonuses between loops)")]
         [Tooltip("Aether for beating a normal enemy.")]
         public int aetherReward = 1;
         [Tooltip("Aether for beating an elite.")]

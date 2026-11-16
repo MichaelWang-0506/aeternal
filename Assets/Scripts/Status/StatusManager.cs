@@ -111,6 +111,8 @@ namespace Aeternal.Status
                 case StatusEffectBehavior.Blackout: return "STUNNED!";
                 case StatusEffectBehavior.Dodge: return "Dodge ready";
                 case StatusEffectBehavior.Caged: return "CAGED!";
+                case StatusEffectBehavior.Corrosion: return $"{(string.IsNullOrEmpty(id) ? "Corroded" : id).ToUpperInvariant()}!";
+                case StatusEffectBehavior.Burn: return $"+{Mathf.Max(1, stacks)} Burn";
                 default: return $"+{(string.IsNullOrEmpty(id) ? "Status" : id)}";
             }
         }
@@ -181,6 +183,14 @@ namespace Aeternal.Status
                                 Aeternal.UI.ActionLog.Instance?.AddMessage($"{gameObject.name} took {bleedDamage} bleeding damage");
                             }
                             break;
+                        case StatusEffectBehavior.Burn:
+                            if (hc != null && s.behaviorData.behaviorValue > 0)
+                            {
+                                int burnDamage = s.behaviorData.behaviorValue * s.stacks;
+                                hc.TakeDamage(new DamageInfo(burnDamage, DamageType.Fire, null, false, isDamageOverTime: true));
+                                Aeternal.UI.ActionLog.Instance?.AddMessage($"{gameObject.name} took {burnDamage} burn damage");
+                            }
+                            break;
                         case StatusEffectBehavior.Caged:
                             // The water cage closes in: harder each round it holds.
                             if (hc != null)
@@ -193,7 +203,8 @@ namespace Aeternal.Status
                                 }
                             }
                             break;
-                        // Other behaviors are handled elsewhere (Dodge in TakeDamage, Blackout in CanAct)
+                        // Other behaviors are handled elsewhere (Dodge in TakeDamage, Blackout in CanAct,
+                        // Corrosion at round start in CombatManager)
                     }
                 }
 

@@ -89,8 +89,8 @@ namespace Aeternal.UI
                 else SetPaused(false);
                 return;
             }
-            // An open deck view or Shift page closes on Esc itself; don't also pause.
-            if (FindFirstObjectByType<CardGridPanel>() != null || FindFirstObjectByType<ShiftPanel>() != null) return;
+            // An open deck view closes on Esc itself, and Chronus's page comes after the run; don't pause.
+            if (FindFirstObjectByType<CardGridPanel>() != null || FindFirstObjectByType<ChronusPanel>() != null) return;
             SetPaused(true);
         }
 
@@ -250,11 +250,11 @@ namespace Aeternal.UI
 
         void GiveUp()
         {
-            Confirm("Give up this run?\n\n<size=80%><color=#DDDDDD>The run ends and its save is deleted.\nThis can't be undone.</color></size>",
+            Confirm("Give up this run?\n\n<size=80%><color=#DDDDDD>The run ends and its save is deleted; its Aether is kept.\nThis can't be undone.</color></size>",
                 "Give Up", () =>
                 {
                     var run = RunManager.Instance;
-                    if (run != null) run.ResetRun();
+                    if (run != null) run.AbandonRun();
                     ToMainMenu();
                 });
         }

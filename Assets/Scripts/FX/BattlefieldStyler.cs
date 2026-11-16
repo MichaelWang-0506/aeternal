@@ -256,7 +256,7 @@ namespace Aeternal.FX
                 var safe = Color.Lerp(style.tileBorderColor, style.safeBorderColor, Mathf.Lerp(0.3f, 0.75f, pulse));
                 // A blocked tile is never a place to go: no safe outline on it.
                 tileBorders[i].color = attacked[i] ? style.attackBorderColor
-                    : blocked ? style.terrainColor
+                    : blocked ? style.TerrainColor
                     : inDanger ? safe : style.tileBorderColor;
                 UpdateDamageBadge(i, i == standing, pulse);
                 UpdateCoral(i, blocked);
@@ -352,14 +352,14 @@ namespace Aeternal.FX
             branches.transform.SetParent(transform, false);
             branches.transform.position = bounds.center;
             branches.sprite = ProceduralSprites.Coral();
-            branches.color = style.terrainColor;
+            branches.color = style.TerrainColor;
             branches.sortingLayerID = tile.sortingLayerID;
             branches.sortingOrder = CoralOrder;
 
             var tips = new GameObject("Coral Tips", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
             tips.transform.SetParent(branches.transform, false);
             tips.sprite = ProceduralSprites.CoralTips();
-            tips.color = style.terrainTipColor;
+            tips.color = style.TerrainTipColor;
             tips.sortingLayerID = tile.sortingLayerID;
             tips.sortingOrder = CoralOrder + 1;
 
@@ -370,7 +370,7 @@ namespace Aeternal.FX
             text.alignment = TextAlignmentOptions.Center;
             text.fontStyle = FontStyles.Bold;
             text.fontSize = size * 3.2f;
-            text.color = style.terrainColor;
+            text.color = style.TerrainColor;
             text.outlineWidth = 0.25f;
             text.outlineColor = new Color32(0, 0, 0, 255);
             text.sortingLayerID = tile.sortingLayerID;
