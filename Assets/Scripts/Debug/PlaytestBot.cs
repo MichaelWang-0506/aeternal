@@ -193,7 +193,7 @@ namespace Aeternal.DevTools
 
             for (int plays = 0; plays < 14 && !combat.IsGameOver; plays++)
             {
-                var attacked = enemy.GetAttackDirections();
+                var attacked = BotThreat(enemy);
                 int here = pos.facingIndex;
                 bool danger = attacked.Contains(here);
                 var hand = HandCards().Where(c => c.card.costAP <= resources.currentAP).ToList();
@@ -222,11 +222,19 @@ namespace Aeternal.DevTools
             }
 
             for (int guards = 0; guards < 6 && !combat.IsGameOver && combat.CanGuard
-                                 && enemy.GetAttackDirections().Contains(pos.facingIndex); guards++)
+                                 && BotThreat(enemy).Contains(pos.facingIndex); guards++)
             {
                 combat.Guard();
                 yield return Wait(0.15f);
             }
+        }
+
+        /// <summary>The squares this round's blow can land on: a tracking one also reaches both beside it.</summary>
+        static List<int> BotThreat(Aeternal.Enemies.EnemyController enemy)
+        {
+            var squares = enemy.GetAttackDirections();
+            if (enemy.Tracking) { int at = squares[0]; squares.Add((at + 1) % 4); squares.Add((at + 3) % 4); }
+            return squares;
         }
 
         /// <summary>How much a card is worth playing now, per AP. 0: don't.</summary>

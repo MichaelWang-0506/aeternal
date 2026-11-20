@@ -381,6 +381,12 @@ def corrosion(every):
             f'  corrosiveWarning: {q("If this blow lands, you lose 1 AP for 2 turns. Step aside or Dodge.")}\n'
             '  corrosiveBadge: CORROSIVE\n')
 
+def tactics(sweep=0.0, reads=False, tracking=0.0, guard_at=0.0, guard=0, enrage_at=0.0, enrage=0):
+    """How the enemy aims and reacts (EncounterData, Tactics). Zeusonia has none."""
+    return (f'  sweepChance: {sweep}\n  readsDodges: {int(reads)}\n  trackingChance: {tracking}\n'
+            f'  guardTriggerFraction: {guard_at}\n  guardShield: {guard}\n'
+            f'  enrageBelowFraction: {enrage_at}\n  enrageDamageBonus: {enrage}\n')
+
 def encounter(name, eid, hp, dmg, dtype, aoe, sprite, intro, boss=False, elite=False, scale=1.0,
               terrain_every=0, charged_every=0, corrosive_every=0, extra=''):
     g = stats(name, hp)
@@ -396,16 +402,16 @@ def encounter(name, eid, hp, dmg, dtype, aoe, sprite, intro, boss=False, elite=F
 
 sailor = encounter('Drowned Sailor', 'drowned_sailor', 30, 5, PHYSICAL, False, 'drowned_sailor', [
     ('Drowned Sailor', 'Ship went down with all hands. The sea kept us. It will keep you.'),
-    ('The Ruler', 'I have been dead before. It did not take.')], corrosive_every=3)
+    ('The Ruler', 'I have been dead before. It did not take.')], corrosive_every=3, extra=tactics(sweep=0.35))
 lurker = encounter('Reef Lurker', 'reef_lurker', 26, 4, WATER, True, 'reef_lurker', [
-    ('', 'Something green and grinning uncurls from the coral.')])
+    ('', 'Something green and grinning uncurls from the coral.')], extra=tactics(sweep=0.35))
 captain = encounter('Drowned Captain', 'drowned_captain', 48, 6, PHYSICAL, False, 'drowned_captain', [
     ('Drowned Captain', 'Poseidon gave me the reef to guard. Every wall of it answers to me.'),
     ('Drowned Captain', 'Run if you like. The coral will close the way.')],
-    elite=True, scale=1.15, terrain_every=2, corrosive_every=3)
+    elite=True, scale=1.15, terrain_every=2, corrosive_every=3, extra=tactics(sweep=0.5))
 tidecaller = encounter('Tidecaller', 'tidecaller', 44, 6, WATER, True, 'tidecaller', [
     ('Tidecaller', 'The tide answers my call. Three squares at once, mortal. Can you dance?')],
-    elite=True, scale=1.15)
+    elite=True, scale=1.15, extra=tactics(sweep=0.5))
 poseidon = encounter('Poseidon', 'poseidon', 90, 5, WATER, True, 'poseidon', [
     ('', 'At the heart of the sunken city, a throne of coral. The lord of the sea rises from it.'),
     ('Poseidon', 'My brother let you climb his mountain. The sea is not so forgiving.'),
@@ -414,7 +420,8 @@ poseidon = encounter('Poseidon', 'poseidon', 90, 5, WATER, True, 'poseidon', [
     boss=True, scale=1.0, terrain_every=2, charged_every=3,
     extra=('  chargedAttackMultiplier: 2\n  chargedAttackName: TIDAL WAVE\n  chargeTitle: THE TIDE RISES\n'
            f'  chargeWarning: {q("The sea pulls back. Next round a wave crashes over every square but one!")}\n'
-           f'  chargeRelease: {q("Only one square is safe from the wave. Move!")}\n'))
+           f'  chargeRelease: {q("Only one square is safe from the wave. Move!")}\n'
+           + tactics(sweep=0.5, reads=True, tracking=0.3, guard_at=0.25, guard=12, enrage_at=0.35, enrage=2)))
 
 # ---- The region
 atlantis = asset(S + 'Atlantis.asset', 'MapData', 'Atlantis',

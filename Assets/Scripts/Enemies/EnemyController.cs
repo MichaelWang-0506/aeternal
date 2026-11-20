@@ -47,6 +47,26 @@ namespace Aeternal.Enemies
         public int BurnRounds { get; private set; }
         static readonly StatusEffectData BurnStatus = new StatusEffectData { statusId = "Burn", behavior = StatusEffectBehavior.Burn, behaviorValue = 1 };
 
+        /// <summary>
+        /// False: enemies only aim at the player's square (or the three around it) and never
+        /// react. Scripted playtests switch tactics off so their numbers stay exact.
+        /// </summary>
+        public static bool TacticsEnabled = true;
+
+        /// <summary>This round's blow turns one square after the player when it falls.</summary>
+        public bool Tracking { get; private set; }
+        /// <summary>Enraged for the rest of the fight: enrageDamageBonus is already in baseDamage.</summary>
+        public bool Enraged { get; private set; }
+        /// <summary>The enemy opened this round with a Guard.</summary>
+        public bool GuardedThisRound { get; private set; }
+
+        // The encounter's tactics; null for an enemy set up in the scene.
+        Aeternal.Encounters.EncounterData tactics;
+        int roundStartHealth = -1;
+        int aimedFrom = -1;
+        // Which way the player has stepped out of attacks this fight.
+        int dodgedClockwise, dodgedCounter;
+
         public event Action OnIntentChanged;
         /// <summary>Fired when the enemy executes its attack. Arg is true if it hit the player.</summary>
         public event Action<bool> OnAttackExecuted;
@@ -93,6 +113,7 @@ namespace Aeternal.Enemies
             turnsBetweenAttacks = Mathf.Max(1, data.turnsBetweenAttacks);
             BurnOnHit = data.burnOnHit;
             BurnRounds = data.burnRounds;
+            tactics = data;
 
             if (health == null) health = GetComponent<HealthComponent>();
             if (data.stats != null && health != null)
@@ -123,6 +144,7 @@ namespace Aeternal.Enemies
         {
             directionIndex = direction;
             directionIndices.Clear(); // Clear AOE when setting single direction
+            Tracking = false;
             turnCooldown = turnsDelay;
             OnIntentChanged?.Invoke();
         }
@@ -136,6 +158,7 @@ namespace Aeternal.Enemies
             }
 
             directionIndices = new List<int>(directions);
+            Tracking = false;
             // Keep directionIndex for backward compatibility (use first direction)
             if (directions.Count > 0)
                 directionIndex = directions[0];
@@ -149,47 +172,107 @@ namespace Aeternal.Enemies
         }
 
         /// <summary>
-        /// Decides the next attack intent based on player position
-        /// Randomly chooses between:
-        /// 1. Target the player square (single direction)
-        /// 2. Target the player square and the 2 surrounding squares (AOE)
+        /// Decides this round's attack from where the player stands, after reacting to the round
+        /// before (Guard, Enrage). One of:
+        /// 1. the player's square and both beside it (canAOE, aoeChance);
+        /// 2. a sweep: the player's square and one beside it (sweepChance);
+        /// 3. the player's square alone, which may be TRACKING (trackingChance).
         /// </summary>
         public void DecideNextIntent(GameObject player = null)
         {
-            if (player != null)
+            var playerPos = player != null ? player.GetComponent<Aeternal.Player.PlayerPositioningComponent>() : null;
+            if (playerPos == null)
             {
-                var playerPos = player.GetComponent<Aeternal.Player.PlayerPositioningComponent>();
-                if (playerPos != null)
+                // Fallback: simple pattern rotate clockwise if player not found
+                directionIndex = (directionIndex + 1) % 4;
+                directionIndices.Clear(); // Clear AOE, use single direction
+                OnIntentChanged?.Invoke();
+                return;
+            }
+
+            ReactToLastRound();
+            int standing = playerPos.facingIndex;
+            aimedFrom = standing;
+            bool smart = TacticsEnabled && tactics != null;
+
+            if (canAOE && UnityEngine.Random.value < (tactics != null ? tactics.aoeChance : 0.5f))
+            {
+                SetIntentAOE(new List<int> { (standing + 3) % 4, standing, (standing + 1) % 4 });
+                return;
+            }
+            if (smart && UnityEngine.Random.value < tactics.sweepChance)
+            {
+                int side = SweepSide(standing);
+                // Never a sweep that leaves no open square to stand on.
+                if (!IsBlocked((side + 2) % 4) || !IsBlocked((standing + 2) % 4))
                 {
-                    int playerDirection = playerPos.facingIndex;
-                    
-                    // Randomly choose between single target and AOE (player + 2 surrounding squares)
-                    bool useAOE = UnityEngine.Random.Range(0, 2) == 0; // 50% chance
-                    if (!canAOE) useAOE = false;
-                    
-                    if (useAOE)
-                    {
-                        // Target player square and 2 surrounding squares
-                        // Surrounding squares: counter-clockwise, player position, clockwise
-                        int leftSquare = (playerDirection - 1 + 4) % 4;  // Counter-clockwise
-                        int rightSquare = (playerDirection + 1) % 4;      // Clockwise
-                        
-                        List<int> aoeDirections = new List<int> { leftSquare, playerDirection, rightSquare };
-                        SetIntentAOE(aoeDirections);
-                    }
-                    else
-                    {
-                        // Target only the player's current position
-                        SetIntent(playerDirection);
-                    }
+                    SetIntentAOE(new List<int> { standing, side });
                     return;
                 }
             }
+            SetIntent(standing);
+            // Tracking is only fair if the far square can be leapt to.
+            if (smart && UnityEngine.Random.value < tactics.trackingChance && !IsBlocked((standing + 2) % 4))
+            {
+                Tracking = true;
+                OnIntentChanged?.Invoke();
+            }
+        }
 
-            // Fallback: simple pattern rotate clockwise if player not found
-            directionIndex = (directionIndex + 1) % 4;
-            directionIndices.Clear(); // Clear AOE, use single direction
-            OnIntentChanged?.Invoke();
+        static bool IsBlocked(int square)
+        {
+            var terrain = Aeternal.Combat.BattlefieldTerrain.Current;
+            return terrain != null && terrain.IsBlocked(square);
+        }
+
+        /// <summary>
+        /// The square beside the player a sweep also covers: the open one if the other is walled
+        /// off, else (readsDodges) the side the player has dodged to more often, else either.
+        /// </summary>
+        int SweepSide(int standing)
+        {
+            int clockwise = (standing + 1) % 4, counter = (standing + 3) % 4;
+            bool clockwiseBlocked = IsBlocked(clockwise), counterBlocked = IsBlocked(counter);
+            if (clockwiseBlocked != counterBlocked) return clockwiseBlocked ? counter : clockwise;
+            if (tactics.readsDodges && dodgedClockwise != dodgedCounter) return dodgedClockwise > dodgedCounter ? clockwise : counter;
+            return UnityEngine.Random.value < 0.5f ? clockwise : counter;
+        }
+
+        /// <summary>
+        /// Round-start reactions. Guard: a shield for this round, if the last round cost the enemy
+        /// guardTriggerFraction of its max health (never two rounds running, and not while stunned).
+        /// Enrage: once at or below enrageBelowFraction, enrageDamageBonus on every blow.
+        /// </summary>
+        void ReactToLastRound()
+        {
+            bool guardedBefore = GuardedThisRound;
+            GuardedThisRound = false;
+            if (!TacticsEnabled || tactics == null || health == null) return;
+
+            int now = health.getHealth, max = health.GetMaxHealth();
+            int lost = roundStartHealth - now;
+            roundStartHealth = now;
+            var fx = Aeternal.FX.CombatFXManager.Instance;
+            var style = Aeternal.FX.BattlefieldStyle.Load();
+
+            if (!Enraged && tactics.enrageDamageBonus > 0 && now <= max * tactics.enrageBelowFraction)
+            {
+                Enraged = true;
+                baseDamage += tactics.enrageDamageBonus;
+                if (fx != null) fx.FloatAt(transform.position, tactics.enrageName, style.bleedColor);
+                Aeternal.UI.ActionLog.Instance?.AddMessage($"{displayName} is enraged: +{tactics.enrageDamageBonus} damage");
+            }
+
+            var status = GetComponent<Aeternal.Status.StatusManager>();
+            bool canAct = status == null || status.CanAct();
+            if (tactics.guardShield > 0 && tactics.guardTriggerFraction > 0f && !guardedBefore && canAct
+                && lost >= Mathf.CeilToInt(max * tactics.guardTriggerFraction))
+            {
+                health.AddShield(tactics.guardShield, 1, "Guard");
+                GuardedThisRound = true;
+                if (fx != null) fx.FloatAt(transform.position, $"{tactics.guardName} +{tactics.guardShield}", style.shieldBarColor);
+                Aeternal.UI.ActionLog.Instance?.AddMessage($"{displayName} guards: {tactics.guardShield} shield this round");
+            }
         }
 
         public void ExecuteIntent(GameObject player)
@@ -208,8 +291,23 @@ namespace Aeternal.Enemies
             var pPos = player.GetComponent<Player.PlayerPositioningComponent>();
             if (pPos == null) return;
 
+            int standing = pPos.facingIndex;
+            bool hit = GetAttackDirections().Contains(standing);
+            if (aimedFrom >= 0)
+            {
+                int moved = (standing - aimedFrom + 4) % 4;
+                if (moved == 1) dodgedClockwise++;
+                else if (moved == 3) dodgedCounter++;
+            }
+            // A tracking blow turns one square after a player who stepped just beside it.
+            if (Tracking && !hit && (standing - directionIndex + 4) % 2 == 1)
+            {
+                SetIntent(standing);
+                hit = true;
+                Aeternal.UI.ActionLog.Instance?.AddMessage($"{displayName}'s blow tracked you");
+            }
+            Tracking = false;
             var attackDirections = GetAttackDirections();
-            bool hit = attackDirections.Contains(pPos.facingIndex);
 
             string[] directionNames = { "Up", "Right", "Down", "Left" };
             string directionStr = IsAOEAttack() 

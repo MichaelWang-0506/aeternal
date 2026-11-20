@@ -36,6 +36,13 @@ MonoBehaviour:
   corrosiveAttackName: CORROSIVE STRIKE
   corrosiveWarning: "If this blow lands, you lose 1 AP for 2 turns. Step aside or Dodge."
   corrosiveBadge: CORROSIVE
+  sweepChance: 0.5
+  readsDodges: 0
+  trackingChance: 0.0
+  guardTriggerFraction: 0.0
+  guardShield: 0
+  enrageBelowFraction: 0.0
+  enrageDamageBonus: 0
   introDialogue:
   - speaker: "Drowned Captain"
     text: "Poseidon gave me the reef to guard. Every wall of it answers to me."

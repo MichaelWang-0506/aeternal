@@ -55,6 +55,9 @@ namespace Aeternal.Combat
         bool chargeReleased;
         // This round's attack corrodes.
         bool corrosive;
+        // A banner was shown this round; the tactics already explained this fight.
+        bool warned;
+        readonly System.Collections.Generic.HashSet<string> announced = new System.Collections.Generic.HashSet<string>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Bootstrap()
@@ -73,7 +76,7 @@ namespace Aeternal.Combat
             var encounter = CurrentEncounter();
             if (encounter == null) return;
             bool hasStory = encounter.scriptedDeath || encounter.chargedAttackEvery > 0 || encounter.terrainEvery > 0
-                            || encounter.corrosiveAttackEvery > 0 || HandlesVictory
+                            || encounter.corrosiveAttackEvery > 0 || encounter.HasTactics || HandlesVictory
                             || HasLines(encounter.introDialogue) || HasLines(OpeningNarrative());
             if (!hasStory) return;
             new GameObject("Encounter Story").AddComponent<EncounterStoryDirector>();
@@ -147,7 +150,7 @@ namespace Aeternal.Combat
                 enemyHealth.OnHealthChanged += OnEnemyHealthChanged;
                 turnManager.OnEnemyPhaseStart += OnEnemyPhaseStart;
             }
-            if (turnManager != null && (data.scriptedDeath || data.chargedAttackEvery > 0 || data.terrainEvery > 0 || data.corrosiveAttackEvery > 0))
+            if (turnManager != null && (data.scriptedDeath || data.chargedAttackEvery > 0 || data.terrainEvery > 0 || data.corrosiveAttackEvery > 0 || data.HasTactics))
             {
                 turnManager.OnRoundStart += OnRoundStart;
                 turnManager.OnRoundEnd += OnRoundEnd;
@@ -181,6 +184,7 @@ namespace Aeternal.Combat
         void OnRoundStart()
         {
             round++;
+            warned = false;
             // Runs after CombatManager has rolled this round's intent, so it can replace it.
             if (data.scriptedDeath)
             {
@@ -190,6 +194,26 @@ namespace Aeternal.Combat
             if (data.chargedAttackEvery > 0 && !deathArmed) ChargedAttackRound();
             if (data.terrainEvery > 0 && !deathArmed && round % data.terrainEvery == 0) RaiseWall();
             if (data.corrosiveAttackEvery > 0 && !deathArmed && round % data.corrosiveAttackEvery == 0) CorrosiveAttack();
+            AnnounceTactics();
+        }
+
+        void Warn(string title, string text, Color color, float seconds)
+        {
+            warned = true;
+            StartCoroutine(overlay.ShowWarning(title, text, color, seconds));
+        }
+
+        /// <summary>
+        /// The first time the enemy enrages, guards or aims a tracking blow, a banner says what it
+        /// means. One banner a round: it waits its turn behind a charged attack, wall or corrosion.
+        /// </summary>
+        void AnnounceTactics()
+        {
+            if (warned || deathArmed || enemy == null || !enemy.IsAlive) return;
+            var style = BattlefieldStyle.Load();
+            if (enemy.Enraged && announced.Add("enrage")) Warn(data.enrageName, data.enrageWarning, style.bleedColor, 2.2f);
+            else if (enemy.GuardedThisRound && announced.Add("guard")) Warn(data.guardName, data.guardWarning, style.shieldBarColor, 2.2f);
+            else if (enemy.Tracking && announced.Add("tracking")) Warn(data.trackingName, data.trackingWarning, style.intentColor, 2.2f);
         }
 
         /// <summary>
@@ -212,7 +236,7 @@ namespace Aeternal.Combat
             var style = BattlefieldStyle.Load();
             var hud = CharacterHUD.For(enemyHealth);
             if (hud != null) hud.SetExtraBadge(data.corrosiveBadge, style.corrosionColor);
-            StartCoroutine(overlay.ShowWarning(data.corrosiveAttackName, data.corrosiveWarning, style.corrosionColor, 2.2f));
+            Warn(data.corrosiveAttackName, data.corrosiveWarning, style.corrosionColor, 2.2f);
         }
 
         /// <summary>
@@ -244,7 +268,7 @@ namespace Aeternal.Combat
             if (!terrain.Raise(square, Mathf.Max(1, data.terrainRounds), false, standing)) return;
 
             var style = BattlefieldStyle.Load();
-            StartCoroutine(overlay.ShowWarning(data.terrainName, data.terrainWarning, style.TerrainColor, 1.8f));
+            Warn(data.terrainName, data.terrainWarning, style.TerrainColor, 1.8f);
             string[] names = { "Up", "Right", "Down", "Left" };
             ActionLog.Instance?.AddMessage($"{data.displayName} raised a {data.terrainName.ToLowerInvariant()} {names[square]}");
         }
@@ -298,13 +322,13 @@ namespace Aeternal.Combat
                 enemy.SetIntentAOE(hit);
                 chargeReleased = true;
                 if (hud != null) hud.SetExtraBadge(null, Color.clear);
-                StartCoroutine(overlay.ShowWarning(data.chargedAttackName, data.chargeRelease, style.stunColor, 2.2f));
+                Warn(data.chargedAttackName, data.chargeRelease, style.stunColor, 2.2f);
             }
             else if ((round + 1) % every == 0)
             {
                 if (hud != null) hud.SetExtraBadge("CHARGING", style.stunColor);
-                StartCoroutine(overlay.ShowWarning(string.IsNullOrEmpty(data.chargeTitle) ? "STORM GATHERING" : data.chargeTitle,
-                    data.chargeWarning, style.stunColor, 2.2f));
+                Warn(string.IsNullOrEmpty(data.chargeTitle) ? "STORM GATHERING" : data.chargeTitle,
+                    data.chargeWarning, style.stunColor, 2.2f);
             }
         }
 
@@ -386,7 +410,7 @@ namespace Aeternal.Combat
             var hud = CharacterHUD.For(enemyHealth);
             if (hud != null) hud.SetExtraBadge(data.rageBadge, rageColor);
 
-            StartCoroutine(overlay.ShowWarning(data.rageTitle, data.rageSubtitle, rageColor, RageBannerSeconds));
+            Warn(data.rageTitle, data.rageSubtitle, rageColor, RageBannerSeconds);
             yield return new WaitForSeconds(RageBannerLead);
             yield return overlay.PlayDialogue(data.scriptedDeathDialogue);
         }

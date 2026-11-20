@@ -27,6 +27,13 @@ MonoBehaviour:
   spriteScale: 1.0
   burnOnHit: 2
   burnRounds: 2
+  sweepChance: 0.4
+  readsDodges: 0
+  trackingChance: 0.3
+  guardTriggerFraction: 0.3
+  guardShield: 9
+  enrageBelowFraction: 0.0
+  enrageDamageBonus: 0
   introDialogue:
   - speaker: "Fire Knight"
     text: "The forge has no use for a king. Only for fuel."

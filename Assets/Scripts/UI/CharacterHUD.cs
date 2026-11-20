@@ -395,6 +395,11 @@ namespace Aeternal.UI
             }
             if (!string.IsNullOrEmpty(extraBadge))
                 list.Add(new Badge { key = "extra", color = extraBadgeColor, value = extraBadge, detail = "" });
+            // Only an enemy's HUD has an enemy.
+            if (enemy != null && enemy.Tracking)
+                list.Add(new Badge { key = "tracking", color = style.intentColor, value = "TRACKING", detail = "" });
+            if (enemy != null && enemy.Enraged)
+                list.Add(new Badge { key = "enraged", color = style.bleedColor, value = "ENRAGED", detail = "" });
             return list;
         }
 
@@ -465,6 +470,7 @@ namespace Aeternal.UI
             }
             sb.Append($"  {enemy.baseDamage} dmg");
             if (enemy.BurnOnHit > 0) sb.Append($" +{enemy.BurnOnHit} burn");
+            if (enemy.Tracking) sb.Append("  TRACKS");
             string text = sb.ToString();
             if (text == lastIntent) return;
             if (lastIntent != null) intentPop = 1f;

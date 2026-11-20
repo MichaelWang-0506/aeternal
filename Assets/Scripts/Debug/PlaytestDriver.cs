@@ -111,6 +111,8 @@ namespace Aeternal.DevTools
             yield return Wait(1.5f);
             yield return Shot("main-menu");
             Check(!RunStarter.CanContinue, "fresh profile: Continue has no save to load");
+            // Exact numbers are checked below: enemies aim plainly except in the Tactics check.
+            Aeternal.Enemies.EnemyController.TacticsEnabled = false;
             // Bonuses outlive runs: start each playtest from the same three, one level each, so the
             // run can show them at work (starting gold, max health, Divine Focus).
             var chronusAtStart = ChronusProgress.Current;
@@ -636,6 +638,7 @@ namespace Aeternal.DevTools
                 for (int i = 0; i < 3; i++) { combat.ShiftNext(); yield return Wait(1f); }
                 Check(combat.ActiveDeckName.Contains("Hephaestus"), $"Hephaestus's deck can be Shifted to in the Abyss (active: {combat.ActiveDeckName})");
                 yield return Shot("abyss-hephaestus-deck");
+                yield return Tactics(combat, RunManager.Instance.CurrentEncounter);
             }
 
             if (test == "poseidon" && combat != null && !combat.IsGameOver)
@@ -1026,6 +1029,103 @@ namespace Aeternal.DevTools
         }
 
         /// <summary>
+        /// Enemy tactics, each forced in turn on the current enemy: a tracking blow follows one
+        /// step but not a leap, a sweep covers the player's square and one beside it, a heavy
+        /// round is answered with a Guard (never twice running), and a wounded enemy enrages.
+        /// </summary>
+        IEnumerator Tactics(CombatManager combat, EncounterData encounter)
+        {
+            var enemy = combat.enemy;
+            var enemyHealth = enemy.GetComponent<HealthComponent>();
+            var enemyStatus = enemy.GetComponent<Aeternal.Status.StatusManager>();
+            var status = combat.playerHealth.GetComponent<Aeternal.Status.StatusManager>();
+            var pos = combat.playerHealth.GetComponent<Aeternal.Player.PlayerPositioningComponent>();
+            Check(encounter.sweepChance > 0f && encounter.HasTactics, $"{encounter.displayName} has tactics in its data");
+
+            var kept = (encounter.aoeChance, encounter.sweepChance, encounter.readsDodges, encounter.trackingChance,
+                        encounter.guardTriggerFraction, encounter.guardShield, encounter.enrageBelowFraction, encounter.enrageDamageBonus);
+            void Only(float sweep = 0f, float tracking = 0f, float guardAt = 0f, int guard = 0, float enrageAt = 0f, int enrage = 0)
+            {
+                encounter.aoeChance = 0f;
+                encounter.sweepChance = sweep;
+                encounter.trackingChance = tracking;
+                encounter.guardTriggerFraction = guardAt;
+                encounter.guardShield = guard;
+                encounter.enrageBelowFraction = enrageAt;
+                encounter.enrageDamageBonus = enrage;
+            }
+            bool landed = false;
+            void OnAttack(bool hit) => landed = hit;
+            enemy.OnAttackExecuted += OnAttack;
+            IEnumerator Turn()
+            {
+                // Nothing may spoil the blow or end the fight: no stun, no Dodge, full health.
+                status.RemoveAllStatuses();
+                enemyStatus.RemoveAllStatuses();
+                combat.playerHealth.Heal(99);
+                landed = false;
+                yield return EndTurn(combat);
+            }
+            Aeternal.Enemies.EnemyController.TacticsEnabled = true;
+
+            Only(tracking: 1f);
+            status.RemoveAllStatuses();
+            enemyStatus.RemoveAllStatuses();
+            combat.playerHealth.Heal(99);
+            FindFirstObjectByType<EndTurnButton>().GetComponent<Button>().onClick.Invoke();
+            yield return Until(() => enemy.Tracking, 8f, "the next round's blow is tracking");
+            yield return Wait(0.9f);
+            yield return Shot("tactics-tracking-banner");
+            yield return Wait(2.6f);
+            Check(enemy.Tracking && enemy.GetAttackDirections().Count == 1, "a tracking blow is telegraphed on the player's square");
+            yield return Shot("tactics-tracking");
+            pos.RotateClockwise();
+            yield return Turn();
+            Check(landed, "a tracking blow follows a single step and lands");
+            Check(enemy.Tracking, "the next blow tracks too");
+            pos.SetFacingIndex((pos.facingIndex + 2) % 4);
+            Only(sweep: 1f);
+            yield return Turn();
+            Check(!landed, "a tracking blow does not reach the far square");
+
+            var swept = enemy.GetAttackDirections();
+            int here = pos.facingIndex;
+            Check(swept.Count == 2 && swept.Contains(here) && (swept.Contains((here + 1) % 4) || swept.Contains((here + 3) % 4)) && !enemy.Tracking,
+                  $"a sweep covers the player's square and one beside it ({string.Join(",", swept)}; player on {here})");
+            yield return Shot("tactics-sweep");
+
+            int max = enemyHealth.GetMaxHealth();
+            const int Guard = 9, Rage = 3;
+            Only(guardAt: 0.25f, guard: Guard);
+            enemyHealth.Heal(999);
+            yield return Turn(); // a quiet round first: the Guard answers the round after it
+            Check(enemyHealth.GetTotalShield() == 0 && !enemy.GuardedThisRound, "no Guard after a quiet round");
+            enemyHealth.TakeDamage(new DamageInfo(Mathf.CeilToInt(max * 0.3f)));
+            yield return Turn();
+            Check(enemy.GuardedThisRound && enemyHealth.GetTotalShield() == Guard, $"a round that cost it 30% of its health is answered with a Guard ({enemyHealth.GetTotalShield()} shield)");
+            yield return Wait(1.2f);
+            yield return Shot("tactics-guard");
+            enemyHealth.TakeDamage(new DamageInfo(Mathf.CeilToInt(max * 0.3f) + Guard));
+            yield return Turn();
+            Check(!enemy.GuardedThisRound && enemyHealth.GetTotalShield() == 0, "the Guard lasts one round and is not repeated the round after");
+
+            Only(enrageAt: 0.5f, enrage: Rage);
+            int usual = enemy.baseDamage;
+            enemyHealth.SetCurrentHealth(Mathf.FloorToInt(max * 0.4f));
+            yield return Turn();
+            Check(enemy.Enraged && enemy.baseDamage == usual + Rage, $"below half health it enrages: {usual} damage becomes {enemy.baseDamage}");
+            yield return Wait(1.2f);
+            yield return Shot("tactics-enraged");
+
+            enemy.OnAttackExecuted -= OnAttack;
+            Aeternal.Enemies.EnemyController.TacticsEnabled = false;
+            (encounter.aoeChance, encounter.sweepChance, encounter.readsDodges, encounter.trackingChance,
+             encounter.guardTriggerFraction, encounter.guardShield, encounter.enrageBelowFraction, encounter.enrageDamageBonus) = kept;
+            status.RemoveAllStatuses();
+            combat.playerHealth.Heal(99);
+        }
+
+        /// <summary>
         /// A corroding enemy: ends turns until its attack is corrosive, takes the hit, then checks
         /// the AP lost on each corroded turn and that it wears off.
         /// </summary>
@@ -1055,11 +1155,14 @@ namespace Aeternal.DevTools
 
             for (int turn = 1; turn <= encounter.corrosionTurns; turn++)
             {
+                // Only the first blow is under test: one that corrodes often would start the count again.
+                if (turn > 1) enemy.OnHitStatus = null;
                 yield return Turn();
                 Check(status.HasStatusBehavior(StatusEffectBehavior.Corrosion) && ap.currentAP == ap.maxAP - encounter.corrosionAPLoss,
                       $"corroded turn {turn} of {encounter.corrosionTurns}: AP {ap.currentAP}/{ap.maxAP}");
                 if (turn == 1) yield return Shot("corroded");
             }
+            enemy.OnHitStatus = null;
             yield return Turn();
             Check(!status.HasStatusBehavior(StatusEffectBehavior.Corrosion) && ap.currentAP == ap.maxAP,
                   $"Corrosion wears off after {encounter.corrosionTurns} turns: AP {ap.currentAP}/{ap.maxAP}");

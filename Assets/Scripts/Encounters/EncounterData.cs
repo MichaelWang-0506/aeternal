@@ -99,6 +99,36 @@ namespace Aeternal.Encounters
         [Tooltip("Round ends the Burn lasts, counting the round it lands in.")]
         public int burnRounds = 2;
 
+        [Header("Tactics (how the enemy aims and reacts)")]
+        [Tooltip("With Can AOE: chance each round of striking the player's square and both squares beside it.")]
+        [Range(0f, 1f)] public float aoeChance = 0.5f;
+        [Tooltip("Chance of a sweep: the player's square and one beside it, so only one direction is a single step to safety.")]
+        [Range(0f, 1f)] public float sweepChance = 0f;
+        [Tooltip("A sweep covers the side the player has dodged to most often this fight.")]
+        public bool readsDodges = false;
+        [Tooltip("Chance a single-square attack is TRACKING: when it falls, it turns one square after the player.")]
+        [Range(0f, 1f)] public float trackingChance = 0f;
+        public string trackingName = "TRACKING STRIKE";
+        [TextArea(1, 3)]
+        public string trackingWarning = "This blow follows you one square. Leap to the far side, Dodge or shield.";
+        [Tooltip("Having lost at least this share of its max health in one round, the enemy opens the next with a Guard. 0: never.")]
+        [Range(0f, 1f)] public float guardTriggerFraction = 0f;
+        [Tooltip("Shield a Guard gives, for that round. Never two rounds in a row.")]
+        public int guardShield = 0;
+        public string guardName = "GUARD";
+        [TextArea(1, 3)]
+        public string guardWarning = "Your onslaught made it brace. It shields itself for this round.";
+        [Tooltip("At or below this share of its max health the enemy enrages for the rest of the fight. 0: never.")]
+        [Range(0f, 1f)] public float enrageBelowFraction = 0f;
+        [Tooltip("Damage an enraged enemy adds to every blow.")]
+        public int enrageDamageBonus = 0;
+        public string enrageName = "ENRAGED";
+        [TextArea(1, 3)]
+        public string enrageWarning = "Wounded and furious. Its blows hit harder until it falls.";
+
+        /// <summary>True if this enemy has a tactic the player must be told about when it first shows.</summary>
+        public bool HasTactics => trackingChance > 0f || guardShield > 0 || enrageDamageBonus > 0;
+
         [Header("Story (optional)")]
         [Tooltip("Shown before the first turn.")]
         public List<DialogueLine> introDialogue = new List<DialogueLine>();

@@ -32,6 +32,13 @@ MonoBehaviour:
   corrosiveAttackName: GRAVE CHILL
   corrosiveWarning: "If this blow lands, the cold of the grave takes 1 AP from you for 2 turns. Step aside or Dodge."
   corrosiveBadge: GRAVE CHILL
+  sweepChance: 0.5
+  readsDodges: 1
+  trackingChance: 0.4
+  guardTriggerFraction: 0.3
+  guardShield: 14
+  enrageBelowFraction: 0.35
+  enrageDamageBonus: 2
   introDialogue:
   - speaker: ""
     text: "The scream comes first. Then the thing that is screaming."

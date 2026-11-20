@@ -54,6 +54,7 @@ def chill(every, turns=2, loss=1):
             '  corrosiveBadge: GRAVE CHILL\n')
 
 REWARDS, ZEUS_REWARDS, POSEIDON = A['REWARDS'], A['ZEUS_REWARDS'], A['POSEIDON']
+tactics = A['tactics']
 STARTING_DECK = '{fileID: 11400000, guid: 21085a2bfd26475c801f12e228e9cb98, type: 2}'
 
 def pool(deck_id, guids):
@@ -169,16 +170,19 @@ heph_core = asset(H + 'Hephaestus Core Deck.asset', 'DeckData', 'Hephaestus Core
 
 MAGMA = walls(2, 'MAGMA VENT', "Magma bursts from the ground beside you. You can't step there.")
 slime = encounter(H, 'Fire Slime', 'fire_slime', 40, 4, FIRE, True, slime_art, [
-    ('', 'A lump of living magma drags itself out of the lava and spits.')], extra=burn(1))
+    ('', 'A lump of living magma drags itself out of the lava and spits.')],
+    extra=burn(1) + tactics(sweep=0.4, tracking=0.3, guard_at=0.3, guard=8))
 knight = encounter(H, 'Fire Knight', 'fire_knight', 46, 6, FIRE, False, knight_art, [
     ('Fire Knight', 'The forge has no use for a king. Only for fuel.'),
-    ('The Ruler', 'Then it will choke on me.')], extra=burn(2))
+    ('The Ruler', 'Then it will choke on me.')],
+    extra=burn(2) + tactics(sweep=0.4, tracking=0.3, guard_at=0.3, guard=9))
 sorcerer = encounter(H, 'Fire Sorcerer', 'fire_sorcerer', 64, 6, FIRE, True, sorcerer_art, [
     ('Fire Sorcerer', 'The mountain speaks through me. Listen: it is opening beneath your feet.')],
-    elite=True, scale=1.15, extra=burn(2) + MAGMA)
+    elite=True, scale=1.15, extra=burn(2) + MAGMA + tactics(sweep=0.5, tracking=0.35, guard_at=0.3, guard=12))
 guardian = encounter(H, 'Forge Guardian', 'forge_guardian', 72, 7, FIRE, False, guardian_art, [
     ('Forge Guardian', 'None pass to the anvil. The smith is at his work.'),
-    ('The Ruler', 'He can finish it after he kneels.')], elite=True, scale=1.15, extra=burn(2))
+    ('The Ruler', 'He can finish it after he kneels.')], elite=True, scale=1.15,
+    extra=burn(2) + tactics(sweep=0.5, tracking=0.35, guard_at=0.3, guard=14))
 hephaestus = encounter(H, 'Hephaestus', 'hephaestus', 130, 6, FIRE, True, hephaestus_art, [
     ('', 'In the heart of the volcano, a forge as large as a city. The smith of the gods does not look up from his anvil.'),
     ('Hephaestus', 'Zeus. Poseidon. Now you come to my fire with their toys in your hands.'),
@@ -186,7 +190,8 @@ hephaestus = encounter(H, 'Hephaestus', 'hephaestus', 130, 6, FIRE, True, hephae
     ('Hephaestus', 'Everything I make is tested in the flame. So will you be.')],
     boss=True, extra=burn(2) + MAGMA + charged(3, 2, 'ERUPTION', 'THE MOUNTAIN WAKES',
         'The ground shakes. Next round the volcano erupts over every square but one!',
-        'Only one square is safe from the eruption. Move!'))
+        'Only one square is safe from the eruption. Move!')
+        + tactics(sweep=0.5, reads=True, tracking=0.35, guard_at=0.25, guard=16, enrage_at=0.35, enrage=2))
 
 hephaestia = asset(H + 'Hephaestia.asset', 'MapData', 'Hephaestia',
     '  regionName: Hephaestia\n  shardName: Forge Ember\n'
@@ -262,14 +267,17 @@ thanatos_art = ('cf25d3c229b753147b22eab40f855bd9', sprite_id(C + 'thanatos.png'
 BONE = walls(2, 'BONE WALL', "Bones rise from the dark beside you. You can't step there.")
 shade = encounter(B, 'Shade', 'shade', 56, 7, PHYSICAL, False, shade_art, [
     ('', 'A shadow with the shape of a man steps out of the dark. It wears the face of someone the ruler once had killed.')],
-    extra=chill(3))
+    extra=chill(3) + tactics(sweep=0.5, reads=True, tracking=0.4, guard_at=0.3, guard=10, enrage_at=0.35, enrage=2))
 wraith = encounter(B, 'Wraith', 'wraith', 52, 6, PHYSICAL, True, wraith_art, [
-    ('Wraith', 'King. King. We kept a place for you.')])
+    ('Wraith', 'King. King. We kept a place for you.')],
+    extra=tactics(sweep=0.5, reads=True, tracking=0.4, guard_at=0.3, guard=10, enrage_at=0.35, enrage=2))
 herald = encounter(B, "Reaper's Herald", 'reapers_herald', 84, 8, PHYSICAL, False, herald_art, [
     ("Reaper's Herald", 'My lord has not forgotten your name. He asked me to carry it back to him.'),
-    ('The Ruler', 'I will bring it myself.')], elite=True, scale=1.15, extra=BONE + chill(3))
+    ('The Ruler', 'I will bring it myself.')], elite=True, scale=1.15,
+    extra=BONE + chill(3) + tactics(sweep=0.5, reads=True, tracking=0.4, guard_at=0.3, guard=14, enrage_at=0.35, enrage=2))
 banshee = encounter(B, 'Banshee', 'banshee', 76, 8, PHYSICAL, True, banshee_art, [
-    ('', 'The scream comes first. Then the thing that is screaming.')], elite=True, scale=1.15, extra=chill(2))
+    ('', 'The scream comes first. Then the thing that is screaming.')], elite=True, scale=1.15,
+    extra=chill(2) + tactics(sweep=0.5, reads=True, tracking=0.4, guard_at=0.3, guard=14, enrage_at=0.35, enrage=2))
 thanatos = encounter(B, 'Thanatos', 'thanatos_rematch', 170, 7, PHYSICAL, True, thanatos_art, [
     ('', 'At the bottom of the Abyss there is no ground, only stars. Death is waiting, as he was the first time.'),
     ('Thanatos', 'Three gods kneel, and still you walk toward me. You learned nothing from dying.'),
@@ -277,7 +285,8 @@ thanatos = encounter(B, 'Thanatos', 'thanatos_rematch', 170, 7, PHYSICAL, True, 
     ('Thanatos', 'Then come, little king. Show me what Chronus thinks is worth all this.')],
     boss=True, extra=BONE + chill(4) + charged(3, 2, 'BRINGER OF DEATH', "DEATH'S REACH",
         'Thanatos raises his scythe. Next round it sweeps every square but one!',
-        'Only one square is beyond the scythe. Move!'))
+        'Only one square is beyond the scythe. Move!')
+        + tactics(sweep=0.6, reads=True, tracking=0.4, guard_at=0.2, guard=18, enrage_at=0.35, enrage=3))
 
 abyss = asset(B + 'The Abyss.asset', 'MapData', 'The Abyss',
     '  regionName: The Abyss\n  shardName: Storm Shard\n'

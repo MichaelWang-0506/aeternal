@@ -27,6 +27,13 @@ MonoBehaviour:
   spriteScale: 1.15
   burnOnHit: 2
   burnRounds: 2
+  sweepChance: 0.5
+  readsDodges: 0
+  trackingChance: 0.35
+  guardTriggerFraction: 0.3
+  guardShield: 14
+  enrageBelowFraction: 0.0
+  enrageDamageBonus: 0
   introDialogue:
   - speaker: "Forge Guardian"
     text: "None pass to the anvil. The smith is at his work."

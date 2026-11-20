@@ -31,6 +31,13 @@ MonoBehaviour:
   terrainRounds: 2
   terrainName: MAGMA VENT
   terrainWarning: "Magma bursts from the ground beside you. You can't step there."
+  sweepChance: 0.5
+  readsDodges: 0
+  trackingChance: 0.35
+  guardTriggerFraction: 0.3
+  guardShield: 12
+  enrageBelowFraction: 0.0
+  enrageDamageBonus: 0
   introDialogue:
   - speaker: "Fire Sorcerer"
     text: "The mountain speaks through me. Listen: it is opening beneath your feet."

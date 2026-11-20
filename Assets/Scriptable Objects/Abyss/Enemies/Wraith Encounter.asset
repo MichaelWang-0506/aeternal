@@ -25,6 +25,13 @@ MonoBehaviour:
   sprite: {fileID: 2572365745140355499, guid: c7e2d53ad5dc5da69805f2d1a8a125ca, type: 3}
   spriteTint: {r: 1, g: 1, b: 1, a: 1}
   spriteScale: 1.0
+  sweepChance: 0.5
+  readsDodges: 1
+  trackingChance: 0.4
+  guardTriggerFraction: 0.3
+  guardShield: 10
+  enrageBelowFraction: 0.35
+  enrageDamageBonus: 2
   introDialogue:
   - speaker: "Wraith"
     text: "King. King. We kept a place for you."

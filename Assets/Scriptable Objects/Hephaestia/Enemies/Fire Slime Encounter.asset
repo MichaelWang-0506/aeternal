@@ -27,6 +27,13 @@ MonoBehaviour:
   spriteScale: 1.0
   burnOnHit: 1
   burnRounds: 2
+  sweepChance: 0.4
+  readsDodges: 0
+  trackingChance: 0.3
+  guardTriggerFraction: 0.3
+  guardShield: 8
+  enrageBelowFraction: 0.0
+  enrageDamageBonus: 0
   introDialogue:
   - speaker: ""
     text: "A lump of living magma drags itself out of the lava and spits."

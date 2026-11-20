@@ -37,6 +37,13 @@ MonoBehaviour:
   chargeTitle: THE MOUNTAIN WAKES
   chargeWarning: "The ground shakes. Next round the volcano erupts over every square but one!"
   chargeRelease: "Only one square is safe from the eruption. Move!"
+  sweepChance: 0.5
+  readsDodges: 1
+  trackingChance: 0.35
+  guardTriggerFraction: 0.25
+  guardShield: 16
+  enrageBelowFraction: 0.35
+  enrageDamageBonus: 2
   introDialogue:
   - speaker: ""
     text: "In the heart of the volcano, a forge as large as a city. The smith of the gods does not look up from his anvil."

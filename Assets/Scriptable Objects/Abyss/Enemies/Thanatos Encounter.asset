@@ -42,6 +42,13 @@ MonoBehaviour:
   chargeTitle: DEATH'S REACH
   chargeWarning: "Thanatos raises his scythe. Next round it sweeps every square but one!"
   chargeRelease: "Only one square is beyond the scythe. Move!"
+  sweepChance: 0.6
+  readsDodges: 1
+  trackingChance: 0.4
+  guardTriggerFraction: 0.2
+  guardShield: 18
+  enrageBelowFraction: 0.35
+  enrageDamageBonus: 3
   introDialogue:
   - speaker: ""
     text: "At the bottom of the Abyss there is no ground, only stars. Death is waiting, as he was the first time."

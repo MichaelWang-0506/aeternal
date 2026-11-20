@@ -35,6 +35,13 @@ MonoBehaviour:
   chargeTitle: THE TIDE RISES
   chargeWarning: "The sea pulls back. Next round a wave crashes over every square but one!"
   chargeRelease: "Only one square is safe from the wave. Move!"
+  sweepChance: 0.5
+  readsDodges: 1
+  trackingChance: 0.3
+  guardTriggerFraction: 0.25
+  guardShield: 12
+  enrageBelowFraction: 0.35
+  enrageDamageBonus: 2
   introDialogue:
   - speaker: ""
     text: "At the heart of the sunken city, a throne of coral. The lord of the sea rises from it."
