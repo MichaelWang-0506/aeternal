@@ -98,10 +98,14 @@ namespace Aeternal.Encounters
         public string shardName = "Storm Shard";
         [Tooltip("Tint of the backdrop art in this region's fights and map. Alpha 0: the style's own tint.")]
         public Color backgroundTint = new Color(0f, 0f, 0f, 0f);
+        [Tooltip("Backdrop of this region's fights, shown untinted. Empty: the style's backdrop, tinted with Background Tint.")]
+        public Sprite battleBackground;
         [Tooltip("Moving backdrop: smoke and embers over a city, or haze and bubbles under the sea.")]
         public RegionAmbience ambience = RegionAmbience.City;
         [Tooltip("Colour of the terrain enemies and cards raise here (coral, magma, bone). Alpha 0: the style's own.")]
         public Color terrainColor = new Color(0f, 0f, 0f, 0f);
+        [Tooltip("What a wall of terrain is made of here.")]
+        public TerrainLook terrainLook = TerrainLook.Coral;
         [Tooltip("Colour of the terrain's tips. Alpha 0: the style's own.")]
         public Color terrainTipColor = new Color(0f, 0f, 0f, 0f);
 
@@ -226,6 +230,14 @@ namespace Aeternal.Encounters
     {
         public string deckId;
         public List<CardData> cards = new List<CardData>();
+    }
+
+    /// <summary>What walls of terrain look like in a region (see TerrainWalls).</summary>
+    public enum TerrainLook
+    {
+        Coral,
+        Basalt,
+        Bone
     }
 
     /// <summary>The moving backdrop of a region (see AmbientLayer).</summary>

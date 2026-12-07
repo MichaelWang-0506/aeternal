@@ -20,6 +20,18 @@ g_eyes, g_skin, g_cloth = A['g_eyes'], A['g_skin'], A['g_cloth']
 b_bandana, b_skin, b_cloth, below_beard = A['b_bandana'], A['b_skin'], A['b_cloth'], A['below_beard']
 z_gold, z_skin, z_robe, z_bolt = A['z_gold'], A['z_skin'], A['z_robe'], A['z_bolt']
 
+# Enemy art drawn for the game (2026-12-05). The recolours below made the first versions; these
+# files are now kept as they are, and only their guid is read. New art: tools/content/fit_sprite.py.
+PAINTED = {'fire_slime', 'fire_knight', 'fire_sorcerer', 'forge_guardian', 'hephaestus',
+           'shade', 'wraith', 'reapers_herald', 'banshee'}
+_recolor = recolor
+
+def recolor(src, dst, rules):
+    name = os.path.splitext(os.path.basename(dst))[0]
+    if name in PAINTED and os.path.exists(A['p'](dst)) and os.path.exists(A['p'](dst + '.meta')):
+        return A['guid'](dst)
+    return _recolor(src, dst, rules)
+
 def goblin(dst, eyes, skin, cloth):
     return (recolor(C + 'goblin.png', dst, [(g_eyes, eyes), (g_skin, skin), (g_cloth, cloth)]), sprite_id(C + 'goblin.png'))
 
@@ -55,6 +67,7 @@ def chill(every, turns=2, loss=1):
 
 REWARDS, ZEUS_REWARDS, POSEIDON = A['REWARDS'], A['ZEUS_REWARDS'], A['POSEIDON']
 tactics = A['tactics']
+p, background = A['p'], A['background']
 STARTING_DECK = '{fileID: 11400000, guid: 21085a2bfd26475c801f12e228e9cb98, type: 2}'
 
 def pool(deck_id, guids):
@@ -196,7 +209,8 @@ hephaestus = encounter(H, 'Hephaestus', 'hephaestus', 130, 6, FIRE, True, hephae
 hephaestia = asset(H + 'Hephaestia.asset', 'MapData', 'Hephaestia',
     '  regionName: Hephaestia\n  shardName: Forge Ember\n'
     '  backgroundTint: {r: 0.5, g: 0.2, b: 0.13, a: 1}\n  ambience: 0\n'
-    '  terrainColor: {r: 1, g: 0.45, b: 0.12, a: 1}\n  terrainTipColor: {r: 1, g: 0.85, b: 0.35, a: 1}\n'
+    f'  battleBackground: {background("hephaestia")}\n'
+    '  terrainColor: {r: 1, g: 0.45, b: 0.12, a: 1}\n  terrainLook: 1\n  terrainTipColor: {r: 1, g: 0.85, b: 0.35, a: 1}\n'
     f'  startingDeck: {STARTING_DECK}\n  shiftDecks: []\n'
     f'  encounters:\n  - {ref(slime)}\n  - {ref(knight)}\n  - {ref(sorcerer)}\n  - {ref(hephaestus)}\n'
     '  cardRewardPool:' + ''.join(f'\n  - {ref(g)}' for g in REWARDS) + '\n'
@@ -291,7 +305,8 @@ thanatos = encounter(B, 'Thanatos', 'thanatos_rematch', 170, 7, PHYSICAL, True, 
 abyss = asset(B + 'The Abyss.asset', 'MapData', 'The Abyss',
     '  regionName: The Abyss\n  shardName: Storm Shard\n'
     '  backgroundTint: {r: 0.17, g: 0.12, b: 0.28, a: 1}\n  ambience: 0\n'
-    '  terrainColor: {r: 0.86, g: 0.84, b: 0.78, a: 1}\n  terrainTipColor: {r: 0.6, g: 0.55, b: 0.75, a: 1}\n'
+    f'  battleBackground: {background("abyss")}\n'
+    '  terrainColor: {r: 0.86, g: 0.84, b: 0.78, a: 1}\n  terrainLook: 2\n  terrainTipColor: {r: 0.6, g: 0.55, b: 0.75, a: 1}\n'
     f'  startingDeck: {STARTING_DECK}\n  shiftDecks: []\n'
     f'  encounters:\n  - {ref(shade)}\n  - {ref(wraith)}\n  - {ref(herald)}\n  - {ref(thanatos)}\n'
     '  cardRewardPool:' + ''.join(f'\n  - {ref(g)}' for g in REWARDS) + '\n'

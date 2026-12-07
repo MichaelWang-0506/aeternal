@@ -50,6 +50,12 @@ namespace Aeternal.Combat
         bool deathShown;
         bool ending;
 
+        /// <summary>
+        /// True from the moment a fight with a story loads until its opening narration and intro
+        /// dialogue are over. The tutorial waits for it.
+        /// </summary>
+        public static bool IntroPlaying { get; private set; }
+
         // Charged attack: the enemy's normal damage, restored after the charged blow.
         int normalDamage;
         bool chargeReleased;
@@ -127,6 +133,7 @@ namespace Aeternal.Combat
         void Awake()
         {
             overlay = StoryOverlay.Create(transform);
+            IntroPlaying = true;
             // Black from the first frame, so the fight isn't glimpsed before the narration.
             if (HasLines(OpeningNarrative())) overlay.CoverScreen();
         }
@@ -138,7 +145,7 @@ namespace Aeternal.Combat
 
             data = CurrentEncounter();
             combat = FindFirstObjectByType<CombatManager>();
-            if (data == null || combat == null) yield break;
+            if (data == null || combat == null) { IntroPlaying = false; yield break; }
             enemy = combat.enemy;
             enemyHealth = enemy != null ? enemy.GetComponent<HealthComponent>() : null;
             playerHealth = combat.playerHealth;
@@ -164,6 +171,7 @@ namespace Aeternal.Combat
                 yield return overlay.FadeBackToGame();
             }
             yield return overlay.PlayDialogue(data.introDialogue);
+            IntroPlaying = false;
 
             // The fight may already be due (a scriptedDeathRound of 1).
             if (data.scriptedDeath && round >= data.scriptedDeathRound) ArmDeath();
@@ -171,6 +179,7 @@ namespace Aeternal.Combat
 
         void OnDestroy()
         {
+            IntroPlaying = false;
             if (enemyHealth != null) enemyHealth.OnHealthChanged -= OnEnemyHealthChanged;
             if (turnManager != null)
             {
@@ -440,13 +449,8 @@ namespace Aeternal.Combat
 
         void LateUpdate()
         {
-            if (!deathArmed || deathShown || string.IsNullOrEmpty(data.rageIntentNote)) return;
-            // The corner intent line is rewritten whenever the intent changes; keep the note on it.
-            foreach (var ui in FindObjectsByType<EnemyStatsUI>(FindObjectsSortMode.None))
-            {
-                if (ui.intentText == null || ui.intentText.text.Contains(data.rageIntentNote)) continue;
-                ui.intentText.text += $"\n<size=60%>{data.rageIntentNote}</size>";
-            }
+            // Shown on the struck squares, beside the damage.
+            Aeternal.FX.IntentMarkers.Note = deathArmed && !deathShown ? data.rageIntentNote : null;
         }
 
         void TelegraphDeath()

@@ -8,51 +8,27 @@ namespace Aeternal.Map
     /// <summary>
     /// Hook for a main-menu "New Game" button. Starts a fresh run on the given map and enters
     /// it (the map scene, or straight into the first fight for a region without a map).
-    /// The first time, it plays the tutorial first and the run starts when the tutorial ends.
+    /// A game begun at the prologue has its first fight guided by the tutorial (TutorialBuilder).
     /// Continue resumes the saved run. Ensures a RunManager exists (creates one if the scene has none).
     /// Wire StartRun() to the button's OnClick.
     /// </summary>
     public class RunStarter : MonoBehaviour
     {
-        const string TutorialSeenKey = "Aeternal.TutorialSeen";
-
         [Tooltip("The region/map this run begins on.")]
         public MapData startingMap;
 
         [Tooltip("Scene to load after starting the run (the map), for regions that show one.")]
         public string mapSceneName = "MapScene";
 
-        [Tooltip("Played before the first run. Leave blank to never play it.")]
-        public string tutorialSceneName = "TutorialScene";
-
-        /// <summary>A run waiting for the tutorial to finish before it starts.</summary>
-        static MapData pendingMap;
-        static string pendingMapScene;
-
-        /// <summary>Whether the player has finished (or skipped) the tutorial. Saved on this machine.</summary>
-        public static bool TutorialSeen
-        {
-            get => PlayerPrefs.GetInt(TutorialSeenKey, 0) == 1;
-            set
-            {
-                PlayerPrefs.SetInt(TutorialSeenKey, value ? 1 : 0);
-                PlayerPrefs.Save();
-            }
-        }
-
         /// <summary>Where a new game begins.</summary>
         public enum StartPoint
         {
-            Tutorial,       // the tutorial scene, then the starting map
-            Prologue,       // the starting map (the story from the beginning)
-            FirstRegion,    // the starting map's nextMap, skipping the prologue
+            Prologue,       // the starting map: the story from the beginning, its first fight a guided one
+            FirstRegion,    // the starting map's nextMap, skipping the prologue and its tutorial
         }
 
-        /// <summary>Whether this starter can play a tutorial before the run.</summary>
-        public bool HasTutorial => !string.IsNullOrEmpty(tutorialSceneName);
-
-        /// <summary>Starts the run, playing the tutorial first if the player hasn't seen it.</summary>
-        public void StartRun() => StartRun(!TutorialSeen && HasTutorial ? StartPoint.Tutorial : StartPoint.Prologue);
+        /// <summary>Starts the run at the prologue.</summary>
+        public void StartRun() => StartRun(StartPoint.Prologue);
 
         public void StartRun(StartPoint start)
         {
@@ -62,29 +38,8 @@ namespace Aeternal.Map
                 return;
             }
 
-            if (start == StartPoint.Tutorial && HasTutorial)
-            {
-                pendingMap = startingMap;
-                pendingMapScene = mapSceneName;
-                SceneManager.LoadScene(tutorialSceneName);
-                return;
-            }
-
             var map = start == StartPoint.FirstRegion && startingMap.nextMap != null ? startingMap.nextMap : startingMap;
-            Begin(map, mapSceneName);
-        }
-
-        /// <summary>
-        /// Starts the run held back for the tutorial, if there is one. Returns false when no
-        /// run is waiting (the tutorial was opened on its own).
-        /// </summary>
-        public static bool StartPendingRun()
-        {
-            if (pendingMap == null) return false;
-            var map = pendingMap;
-            pendingMap = null;
-            Begin(map, pendingMapScene);
-            return true;
+            Begin(map, mapSceneName, tutorial: start == StartPoint.Prologue);
         }
 
         /// <summary>Whether there is a saved run for Continue.</summary>
@@ -110,11 +65,12 @@ namespace Aeternal.Map
             return true;
         }
 
-        static void Begin(MapData map, string mapScene)
+        static void Begin(MapData map, string mapScene, bool tutorial)
         {
             var run = EnsureRunManager();
             run.mapSceneName = mapScene;
             run.StartRun(map);
+            run.TutorialPending = tutorial;
             run.EnterRegion();
         }
 

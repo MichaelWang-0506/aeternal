@@ -1,0 +1,486 @@
+# Playtest report
+
+281 passed, 0 failed, 0 errors logged.
+
+## Checks
+- PASS: main menu loads
+- PASS: fresh profile: Continue has no save to load
+- PASS: a first level of Chronus's MaxHealth bonus is bought
+- PASS: a first level of Chronus's StartingGold bonus is bought
+- PASS: a first level of Chronus's DivineFocus bonus is bought
+- PASS: click New Game
+- PASS: click Prologue
+- PASS: the prologue's first fight loads with the tutorial
+- PASS: the tutorial runs in the prologue's own first fight (PlayGameScene, Goblin)
+- PASS: after the fight's story intro, the tutorial's first step shows
+- PASS: tutorial: the Guard button is greyed out
+- PASS: tutorial: Guard can't be used (button or X)
+- PASS: tutorial: Next
+- PASS: tutorial: the fifth step asks for a card to be played
+- PASS: tutorial: the chosen card is held, not played yet
+- PASS: tutorial: Next plays the held card
+- PASS: tutorial: the card is played, then the discard pile step shows
+- PASS: click Skip Tutorial
+- PASS: skipping the tutorial hands the fight back: no slide, cards and Guard unlocked, the fight goes on
+- PASS: back to the main menu
+- PASS: click New Game again
+- PASS: click Skip Prologue
+- PASS: region map loads
+- PASS: opening narration finishes
+- PASS: a run is active
+- PASS: the map has no Shift page button (Aether is spent on Chronus's page)
+- PASS: the run starts with Chronus's gold bonus (15)
+- PASS: Enemy fight starts with a hand
+- PASS: Chronus's Vitality raises max health: 24/24 (+4)
+- PASS: Chronus's Focus raises max Divine Focus: 6 (+1)
+- PASS: clicking the draw pile opens its contents
+- PASS: pause menu exists in the fight
+- PASS: Esc pauses the game
+- PASS: Resume unpauses
+- PASS: Guard spends 1 AP
+- PASS: hit effects are ready in the fight
+- PASS: the big-hit freeze hands the game speed back
+- PASS: a playable card is in hand when the turn ends
+- PASS: a card clicked after End Turn is not played (AP 5, hand 4)
+- PASS: the hand is grayed out after End Turn
+- PASS: the hand is unlocked again on the next turn
+- PASS: a new round deals cards into the hand
+- PASS: only the newly drawn cards are dealt from the pile (1 animating, 1 drawn, 3 kept)
+- PASS: the discard pile was shuffled back in when the draw pile ran out (4 cards)
+- PASS: the draw pile is never empty while the discard pile has cards
+- PASS: reward screen appears
+- PASS: the reward offers a card to pick
+- PASS: map returns after the reward
+- PASS: each picked reward is added to its deck (2 picked: 8 -> 10 cards)
+- PASS: back on the map after Enemy
+- PASS: back on the map after Treasure
+- PASS: event opens
+- PASS: the event has a choice
+- PASS: back on the map after Event
+- PASS: Elite fight starts with a hand
+- PASS: reward screen appears
+- PASS: the reward offers a card to pick
+- PASS: map returns after the reward
+- PASS: each picked reward is added to its deck (2 picked: 11 -> 13 cards)
+- PASS: back on the map after Elite
+- PASS: merchant opens
+- PASS: buying Aether: -30 gold, +1 Aether
+- PASS: leave the merchant
+- PASS: back on the map after Shop
+- PASS: the merchant was reached before the boss
+- PASS: main menu after Main Menu
+- PASS: a save exists after leaving to the main menu
+- PASS: click Continue
+- PASS: Continue loads the map
+- PASS: Continue restores the run (before: Zeusonia node 10, HP 24, gold 40, Aether 4, deck 11, shards 2; after: Zeusonia node 10, HP 24, gold 40, Aether 4, deck 11, shards 2)
+- PASS: the Zeus node is reachable
+- PASS: Zeus fight starts
+- PASS: the boss is Zeus (got Zeus)
+- PASS: THUNDERBOLT: the safe square is open and not the one you stand on
+- PASS: Zeus telegraphs THUNDERBOLT by round 3
+- PASS: after Zeus's blessing, Atlantis loads
+- PASS: Atlantis opening narration finishes
+- PASS: the Zeus deck is awakened in Atlantis
+- PASS: the deck carries over into Atlantis (11 cards)
+- PASS: View Deck shows the starting deck and the awakened Zeus deck
+- PASS: Enemy fight starts with a hand
+- PASS: Shift is available in Atlantis (the Zeus deck)
+- PASS: Shifting to the Zeus deck works (active: Zeus)
+- PASS: Hidden Wave: 5 damage and terrain behind the enemy
+- PASS: Wave Push stuns the enemy when terrain stands behind it
+- PASS: terrain on the far side blocks Trident Strike's leap
+- PASS: Ocean Block moves you clockwise
+- PASS: two terrains collapse into a water cage around the enemy
+- PASS: Suffocation doubles the cage (rounds: 2)
+- PASS: Breakout ends the cage for 6 damage per round left (12)
+- PASS: the water cage deals 5 damage at round end (5)
+- PASS: Drowned Sailor's attack is corrosive every 3 rounds
+- PASS: corroded turn 1 of 2: AP 5/6
+- PASS: corroded turn 2 of 2: AP 5/6
+- PASS: Corrosion wears off after 2 turns: AP 6/6
+- PASS: reward screen appears
+- PASS: the reward offers a card to pick
+- PASS: map returns after the reward
+- PASS: each picked reward is added to its deck (2 picked: 19 -> 21 cards)
+- PASS: back on the map after Enemy
+- PASS: Enemy fight starts with a hand
+- PASS: reward screen appears
+- PASS: the reward offers a card to pick
+- PASS: map returns after the reward
+- PASS: each picked reward is added to its deck (2 picked: 21 -> 23 cards)
+- PASS: back on the map after Enemy
+- PASS: event opens
+- PASS: the event offers to remove a card
+- PASS: the event lists the Zeus deck's cards
+- PASS: offering a Zeus card removes it from the Zeus deck (8 -> 7), not the starting deck
+- PASS: back on the map after Event
+- PASS: Elite fight starts with a hand
+- PASS: reward screen appears
+- PASS: the reward offers a card to pick
+- PASS: map returns after the reward
+- PASS: each picked reward is added to its deck (2 picked: 22 -> 24 cards)
+- PASS: back on the map after Elite
+- PASS: merchant opens
+- PASS: buying Aether: -30 gold, +1 Aether
+- PASS: Replace lists the cards of your decks
+- PASS: Replace offers same-rarity cards
+- PASS: Replace swaps one card for 60 gold (gold 97 -> 37, cards 24 -> 24)
+- PASS: leave the merchant
+- PASS: back on the map after Shop
+- PASS: the merchant was reached before the boss
+- PASS: the Poseidon node is reachable
+- PASS: Poseidon fight starts
+- PASS: the boss is Poseidon (got Poseidon)
+- PASS: a coral wall never stands on the player's square
+- PASS: TIDAL WAVE: the safe square is open and not the one you stand on
+- PASS: Poseidon telegraphs TIDAL WAVE by round 3
+- PASS: Poseidon raises coral walls
+- PASS: after Poseidon's blessing, Hephaestia loads
+- PASS: Hephaestia's opening narration finishes
+- PASS: deck and health carry over into Hephaestia
+- PASS: the Zeus and Poseidon decks are awakened in Hephaestia
+- PASS: Hephaestia's sealed cards are Forge Embers
+- PASS: Enemy fight starts with a hand
+- PASS: Poseidon's deck can be Shifted to in Hephaestia (active: Poseidon)
+- PASS: Fireball: 3 damage and 2 Burn for 3 rounds (Burn 2, 3 rounds)
+- PASS: Ignite adds 3 Burn to the 2 (5)
+- PASS: Eruption puts the Burn out for 5 damage per round left (15)
+- PASS: Bellows doubles the rounds of Burn (6)
+- PASS: Lava Step moves you clockwise and adds 2 Burn
+- PASS: 5 Burn deals 5 fire damage at round end (5)
+- PASS: Kindle restores 1 Divine Focus (4 -> 5)
+- PASS: Fire Slime's attacks burn (+1)
+- PASS: a landed blow burns: 4 damage, then 1 Burn at round end (lost 5, Burn 1)
+- PASS: Rivet Shot: 5 damage
+- PASS: Field Repair restores 4 health
+- PASS: Pressure Valve draws a card
+- PASS: Hemorrhage: 3 Bleed for 3 rounds (3, 3)
+- PASS: Chain Lightning: 4 damage twice
+- PASS: Storm Step: a step counterclockwise and 3 damage
+- PASS: Static Charge restores 1 Divine Focus
+- PASS: Overload: +2 AP for 3 health
+- PASS: Eye of the Storm gives Dodge
+- PASS: Tidal Surge and Riptide: 9 and 3 damage
+- PASS: Coral Bloom raises terrain behind the enemy
+- PASS: Healing Spring restores 5 health
+- PASS: Maelstrom cages the enemy for 2 rounds (2)
+- PASS: Backdraft: 5 damage
+- PASS: Cinder Step and Flame Wall: 2 Burn each (4)
+- PASS: Inferno: 4 more Burn, rounds doubled (8, 6)
+- PASS: Cauterize restores 4 health
+- PASS: Sidestep moves you counterclockwise
+- PASS: reward screen appears
+- PASS: the reward offers a card to pick
+- PASS: map returns after the reward
+- PASS: each picked reward is added to its deck (2 picked: 30 -> 32 cards)
+- PASS: back on the map after Enemy
+- PASS: event opens
+- PASS: the event offers to remove a card
+- PASS: the event lists the Zeus deck's cards
+- PASS: offering a Zeus card removes it from the Zeus deck (7 -> 6), not the starting deck
+- PASS: back on the map after Event
+- PASS: event opens
+- PASS: the event offers to remove a card
+- PASS: the event lists the Zeus deck's cards
+- PASS: offering a Zeus card removes it from the Zeus deck (6 -> 5), not the starting deck
+- PASS: back on the map after Event
+- PASS: Elite fight starts with a hand
+- PASS: reward screen appears
+- PASS: the reward offers a card to pick
+- PASS: map returns after the reward
+- PASS: each picked reward is added to its deck (2 picked: 30 -> 32 cards)
+- PASS: back on the map after Elite
+- PASS: merchant opens
+- PASS: buying Aether: -30 gold, +1 Aether
+- PASS: Replace lists the cards of your decks
+- PASS: Replace offers same-rarity cards
+- PASS: Replace swaps one card for 60 gold (gold 72 -> 12, cards 32 -> 32)
+- PASS: leave the merchant
+- PASS: back on the map after Shop
+- PASS: the merchant was reached before the boss
+- PASS: the Hephaestus node is reachable
+- PASS: Hephaestus fight starts
+- PASS: the boss is Hephaestus (got Hephaestus)
+- PASS: a coral wall never stands on the player's square
+- PASS: ERUPTION: the safe square is open and not the one you stand on
+- PASS: Hephaestus telegraphs ERUPTION by round 3
+- PASS: Hephaestus raises coral walls
+- PASS: after Hephaestus's blessing, The Abyss loads
+- PASS: The Abyss's opening narration finishes
+- PASS: deck and health carry over into The Abyss
+- PASS: all three god decks are awakened in the Abyss (Zeus 5, Poseidon 9, Hephaestus 8)
+- PASS: the Abyss has no sealed deck to collect for
+- PASS: Enemy fight starts with a hand
+- PASS: Hephaestus's deck can be Shifted to in the Abyss (active: Hephaestus)
+- PASS: Shade has tactics in its data
+- PASS: the next round's blow is tracking
+- PASS: a tracking blow is telegraphed on the player's square
+- PASS: a tracking blow follows a single step and lands
+- PASS: the next blow tracks too
+- PASS: a tracking blow does not reach the far square
+- PASS: a sweep covers the player's square and one beside it (2,3; player on 2)
+- PASS: no Guard after a quiet round
+- PASS: a round that cost it 30% of its health is answered with a Guard (9 shield)
+- PASS: the Guard lasts one round and is not repeated the round after
+- PASS: below half health it enrages: 7 damage becomes 10
+- PASS: Shade's attack is corrosive every 3 rounds
+- PASS: corroded turn 1 of 2: AP 5/6
+- PASS: corroded turn 2 of 2: AP 5/6
+- PASS: Corrosion wears off after 2 turns: AP 6/6
+- PASS: reward screen appears
+- PASS: the reward offers a card to pick
+- PASS: map returns after the reward
+- PASS: each picked reward is added to its deck (1 picked: 38 -> 39 cards)
+- PASS: back on the map after Enemy
+- PASS: Enemy fight starts with a hand
+- PASS: reward screen appears
+- PASS: the reward offers a card to pick
+- PASS: map returns after the reward
+- PASS: each picked reward is added to its deck (1 picked: 39 -> 40 cards)
+- PASS: back on the map after Enemy
+- PASS: Enemy fight starts with a hand
+- PASS: reward screen appears
+- PASS: the reward offers a card to pick
+- PASS: map returns after the reward
+- PASS: each picked reward is added to its deck (1 picked: 40 -> 41 cards)
+- PASS: back on the map after Enemy
+- PASS: back on the map after Rest
+- PASS: merchant opens
+- PASS: buying Aether: -30 gold, +1 Aether
+- PASS: Replace lists the cards of your decks
+- PASS: Replace offers same-rarity cards
+- PASS: Replace swaps one card for 60 gold (gold 62 -> 2, cards 41 -> 41)
+- PASS: leave the merchant
+- PASS: back on the map after Shop
+- PASS: the merchant was reached before the boss
+- PASS: the Thanatos node is reachable
+- PASS: Thanatos fight starts
+- PASS: the boss is Thanatos (got Thanatos)
+- PASS: a coral wall never stands on the player's square
+- PASS: BRINGER OF DEATH: the safe square is open and not the one you stand on
+- PASS: Thanatos telegraphs BRINGER OF DEATH by round 3
+- PASS: Thanatos raises coral walls
+- PASS: after the last region is cleared, Chronus's bonus page opens by itself
+- PASS: the run is over while Chronus's page is open
+- PASS: the run's Aether is banked (29, 26 before the boss)
+- PASS: Chronus offers the four bonuses of the chart (4)
+- PASS: upgrading Vitality: level 1 -> 2, -3 Aether
+- PASS: upgrading Vitality: level 2 -> 3, -4 Aether
+- PASS: upgrading Vitality: level 3 -> 4, -6 Aether
+- PASS: upgrading Vitality: level 4 -> 5, -8 Aether
+- PASS: upgrading Fortune: level 1 -> 2, -3 Aether
+- PASS: upgrading Fortune: level 2 -> 3, -5 Aether
+- PASS: bought 6 bonus level(s); 0 Aether kept for the next loop
+- PASS: no Upgrade button stays pressable without the Aether for it
+- PASS: Chronus's bonuses and the unspent Aether are saved
+- PASS: click Begin the Next Loop on Chronus's page
+- PASS: after Chronus's page, the loop starts a new run on the Zeusonia map
+- PASS: the new loop's opening narration finishes
+- PASS: the new loop starts fresh: Zeusonia node -1, HP -1, gold 45, Aether 0, deck 8, shards 0, no god decks
+- PASS: the new loop's first fight starts
+- PASS: the defeat panel offers Continue
+- PASS: after a defeat, Chronus's bonus page opens
+- PASS: the lost run is over and banked no Aether (none was earned)
+- PASS: click Begin the Next Loop after the defeat
+- PASS: after a defeat, the loop starts again on the Zeusonia map
+- PASS: the loop's opening narration finishes again
+
+## Errors logged by the game
+- none
+
+## Log
+- 2.1s Playtest started 2026-12-06 23:48, 1280x720
+- 4.1s Screenshot 01-main-menu.png
+- 4.8s Screenshot 02-new-game-choices.png
+- 24.0s Screenshot 03-tutorial-first-step.png
+- 24.7s Screenshot 04-tutorial-battlefield-step.png
+- 26.6s Screenshot 05-tutorial-card-held.png
+- 27.8s Screenshot 06-tutorial-discard-step.png
+- 28.4s Screenshot 07-tutorial-skipped.png
+- 32.7s Screenshot 08-opening-narration.png
+- 42.2s Region Zeusonia: HP -1, gold 15, Aether 0, deck 8
+- 42.9s Screenshot 09-map-start.png
+- 42.9s Floor 1: options Enemy, Enemy, Enemy; taking Enemy
+- 46.9s Fight vs Storm-touched Goblin: hand 4, draw 4, discard 0
+- 47.0s Screenshot 10-fight-enemy.png
+- 48.0s Screenshot 11-draw-pile-contents.png
+- 49.2s Screenshot 12-pause-in-fight.png
+- 49.7s Screenshot 13-pause-controls.png
+- 51.0s Screenshot 14-after-guard.png
+- 51.2s Screenshot 15-hit-lightning.png
+- 51.9s Screenshot 16-hand-locked.png
+- 55.6s Screenshot 17-hit-physical.png
+- 56.5s Turn 1: draw 4, discard 1, hand 3, enemy HP 9
+- 57.8s Screenshot 18-cards-drawing.png
+- 62.7s Turn 2: draw 3, discard 2, hand 3, enemy HP 7
+- 67.6s Turn 3: draw 2, discard 3, hand 3, enemy HP 11
+- 72.5s Turn 4: draw 1, discard 4, hand 3, enemy HP 9
+- 76.7s Screenshot 19-after-reshuffle.png
+- 77.6s Turn 5: draw 4, discard 1, hand 3, enemy HP 10
+- 80.2s Screenshot 20-reward-enemy-1.png
+- 80.2s Reward step 1: 1 AP
+- 81.7s Screenshot 21-reward-enemy-2.png
+- 81.7s Reward step 2: 1 AP
+- 83.2s After the fight: gold 34, Aether 1, deck 9, shards 1, HP 21
+- 83.7s Floor 2: options Treasure; taking Treasure
+- 85.3s Screenshot 22-treasure.png
+- 85.8s Floor 3: options Event, Event; taking Event
+- 87.2s Screenshot 23-event.png
+- 87.2s Event choice: Pray Restore 8 health
+- 88.5s Screenshot 24-event-result.png
+- 89.0s Floor 4: options Rest, Elite; taking Elite
+- 93.1s Fight vs Stormcaller: hand 4, draw 6, discard 0
+- 93.2s Screenshot 25-fight-elite.png
+- 95.8s Screenshot 26-reward-elite-1.png
+- 95.8s Reward step 1: 2 AP
+- 97.3s Screenshot 27-reward-elite-2.png
+- 97.3s Reward step 2: 1 AP
+- 98.7s After the fight: gold 70, Aether 3, deck 11, shards 2, HP 24
+- 99.3s Floor 5: options Shop; taking Shop
+- 100.2s Screenshot 28-merchant.png
+- 100.8s Screenshot 29-merchant-after-buy.png
+- 100.8s Replace not tried: 40 gold, needs 60
+- 101.4s Reached the boss floor.
+- 101.5s Screenshot 30-map-before-boss.png
+- 102.2s Screenshot 31-pause-on-map.png
+- 103.6s Screenshot 32-main-menu-with-save.png
+- 105.2s Screenshot 33-continued-map.png
+- 114.4s Screenshot 34-fight-zeus.png
+- 123.9s Screenshot 35-thunderbolt.png
+- 127.0s Screenshot 36-blessing-zeus.png
+- 140.3s Screenshot 37-atlantis-narration.png
+- 150.9s Region Atlantis: Atlantis node -1, HP 20, gold 40, Aether 7, deck 11, shards 0, Zeus deck 8 cards
+- 151.6s Screenshot 38-atlantis-map.png
+- 152.5s Screenshot 39-atlantis-view-deck.png
+- 153.0s Floor 1: options Enemy, Enemy, Enemy; taking Enemy
+- 157.0s Fight vs Drowned Sailor: hand 4, draw 7, discard 0
+- 157.1s Screenshot 40-fight-enemy.png
+- 158.3s Screenshot 41-atlantis-shifted.png
+- 159.0s Screenshot 42-poseidon-terrain.png
+- 159.7s Screenshot 43-water-cage.png
+- 166.8s Screenshot 44-corrosive-strike.png
+- 170.4s Screenshot 45-corroded.png
+- 180.0s Reward step 1: STEAMPUNK 11 cards
+- 181.4s Reward step 2: 2 AP
+- 182.8s Reward step 3: 1 AP
+- 184.2s After the fight: gold 64, Aether 8, deck 12, shards 1, HP 19
+- 184.8s Floor 2: options Enemy; taking Enemy
+- 188.8s Fight vs Reef Lurker: hand 4, draw 8, discard 0
+- 188.9s Screenshot 46-fight-enemy.png
+- 191.4s Reward step 1: STEAMPUNK 12 cards
+- 192.9s Reward step 2: 2 AP
+- 194.3s Reward step 3: 1 AP
+- 195.7s After the fight: gold 83, Aether 9, deck 13, shards 2, HP 19
+- 196.2s Floor 3: options Rest, Event; taking Event
+- 197.6s Screenshot 47-event.png
+- 198.7s Screenshot 48-event-offer-any-deck.png
+- 199.8s Screenshot 49-event-result.png
+- 200.4s Floor 4: options Elite; taking Elite
+- 204.4s Fight vs Tidecaller: hand 4, draw 9, discard 0
+- 204.5s Screenshot 50-fight-elite.png
+- 207.1s Screenshot 51-reward-elite-1.png
+- 207.1s Reward step 1: STEAMPUNK 13 cards
+- 208.6s Screenshot 52-reward-elite-2.png
+- 208.7s Reward step 2: 2 AP
+- 210.2s Screenshot 53-reward-elite-3.png
+- 210.2s Reward step 3: 1 AP
+- 211.6s After the fight: gold 127, Aether 11, deck 14, shards 3, HP 19
+- 212.1s Floor 5: options Shop; taking Shop
+- 213.1s Screenshot 54-merchant.png
+- 213.7s Screenshot 55-merchant-after-buy.png
+- 214.5s Replacing: 1 AP
+- 215.5s Screenshot 56-merchant-replace-offers.png
+- 216.6s Reached the boss floor.
+- 216.7s Screenshot 57-atlantis-before-boss.png
+- 225.9s Screenshot 58-fight-poseidon.png
+- 235.4s Screenshot 59-tidal-wave.png
+- 238.5s Screenshot 60-blessing-poseidon.png
+- 252.2s Screenshot 61-hephaestia-narration.png
+- 262.8s Region Hephaestia: Hephaestia node -1, HP 19, gold 37, Aether 15, deck 14, shards 0, decks Zeus 7, Poseidon 9
+- 263.4s Screenshot 62-hephaestia-map.png
+- 263.4s Floor 1: options Enemy, Enemy; taking Enemy
+- 267.5s Fight vs Fire Slime: hand 4, draw 10, discard 0
+- 267.6s Screenshot 63-fight-enemy.png
+- 269.7s Screenshot 64-hephaestia-poseidon-deck.png
+- 270.4s Screenshot 65-burn-on-enemy.png
+- 281.1s Screenshot 66-burning.png
+- 281.8s Screenshot 67-new-cards.png
+- 284.3s Reward step 1: STEAMPUNK 14 cards
+- 285.8s Reward step 2: 3 AP
+- 287.2s Reward step 3: 2 AP
+- 288.6s After the fight: gold 62, Aether 16, deck 15, shards 1, HP 24
+- 289.1s Floor 2: options Enemy, Event; taking Event
+- 290.4s Screenshot 68-event.png
+- 291.6s Screenshot 69-event-offer-any-deck.png
+- 292.7s Screenshot 70-event-result.png
+- 293.2s Floor 3: options Event, Enemy; taking Event
+- 294.5s Screenshot 71-event.png
+- 295.7s Screenshot 72-event-offer-any-deck.png
+- 296.8s Screenshot 73-event-result.png
+- 297.3s Floor 4: options Elite, Rest; taking Elite
+- 301.4s Fight vs Forge Guardian: hand 4, draw 11, discard 0
+- 301.4s Screenshot 74-fight-elite.png
+- 304.1s Screenshot 75-reward-elite-1.png
+- 304.1s Reward step 1: STEAMPUNK 15 cards
+- 305.6s Screenshot 76-reward-elite-2.png
+- 305.6s Reward step 2: 1 AP
+- 307.1s Screenshot 77-reward-elite-3.png
+- 307.1s Reward step 3: 1 AP
+- 308.5s After the fight: gold 102, Aether 18, deck 16, shards 2, HP 24
+- 309.0s Floor 5: options Shop; taking Shop
+- 310.0s Screenshot 78-merchant.png
+- 310.6s Screenshot 79-merchant-after-buy.png
+- 311.4s Replacing: 1 AP
+- 312.3s Screenshot 80-merchant-replace-offers.png
+- 313.5s Reached the boss floor.
+- 313.6s Screenshot 81-hephaestia-before-boss.png
+- 322.7s Screenshot 82-fight-hephaestus.png
+- 332.3s Screenshot 83-eruption.png
+- 335.4s Screenshot 84-blessing-hephaestus.png
+- 348.8s Screenshot 85-the-abyss-narration.png
+- 359.4s Region The Abyss: The Abyss node -1, HP 14, gold 12, Aether 22, deck 16, shards 0, decks Zeus 5, Poseidon 9, Hephaestus 8
+- 360.1s Screenshot 86-the-abyss-map.png
+- 360.1s Floor 1: options Enemy, Enemy; taking Enemy
+- 364.1s Fight vs Shade: hand 4, draw 12, discard 0
+- 364.2s Screenshot 87-fight-enemy.png
+- 367.3s Screenshot 88-abyss-hephaestus-deck.png
+- 369.5s Screenshot 89-tactics-tracking-banner.png
+- 372.2s Screenshot 90-tactics-tracking.png
+- 379.3s Screenshot 91-tactics-sweep.png
+- 387.7s Screenshot 92-tactics-guard.png
+- 396.0s Screenshot 93-tactics-enraged.png
+- 399.6s Screenshot 94-corrosive-strike.png
+- 403.3s Screenshot 95-corroded.png
+- 412.8s Reward step 1: STEAMPUNK 16 cards
+- 414.2s Reward step 2: 3 AP
+- 415.7s After the fight: gold 38, Aether 23, deck 17, shards 0, HP 14
+- 416.2s Floor 2: options Enemy, Enemy; taking Enemy
+- 420.2s Fight vs Wraith: hand 4, draw 13, discard 0
+- 420.4s Screenshot 96-fight-enemy.png
+- 422.9s Reward step 1: STEAMPUNK 17 cards
+- 424.3s Reward step 2: 1 AP
+- 425.8s After the fight: gold 66, Aether 24, deck 18, shards 0, HP 14
+- 426.3s Floor 3: options Enemy; taking Enemy
+- 430.3s Fight vs Wraith: hand 4, draw 14, discard 0
+- 430.4s Screenshot 97-fight-enemy.png
+- 433.0s Reward step 1: STEAMPUNK 18 cards
+- 434.4s Reward step 2: 1 AP
+- 435.8s After the fight: gold 92, Aether 25, deck 19, shards 0, HP 14
+- 436.3s Floor 4: options Rest; taking Rest
+- 438.0s Screenshot 98-rest.png
+- 438.5s Floor 5: options Shop; taking Shop
+- 439.4s Screenshot 99-merchant.png
+- 440.1s Screenshot 100-merchant-after-buy.png
+- 440.9s Replacing: 1 AP
+- 441.8s Screenshot 101-merchant-replace-offers.png
+- 442.9s Reached the boss floor.
+- 442.9s No event node was taken on this map.
+- 443.0s Screenshot 102-abyss-before-boss.png
+- 452.2s Screenshot 103-fight-thanatos.png
+- 461.7s Screenshot 104-bringer-of-death.png
+- 464.8s Screenshot 105-blessing-thanatos.png
+- 475.5s Screenshot 106-chronus-page.png
+- 477.4s Screenshot 107-chronus-page-bought.png
+- 489.4s Screenshot 108-next-loop-map.png
+- 496.0s Screenshot 109-defeat.png
+- 497.0s Screenshot 110-chronus-page-after-defeat.png

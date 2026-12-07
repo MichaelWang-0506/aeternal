@@ -22,7 +22,8 @@ Each round, after reacting to the round before, the enemy picks one attack
   enemy with `readsDodges` covers the side the player has stepped to more often this fight;
   the rest pick at random.
 - **Tracking** is only rolled when the far square is free of terrain. Dodge and shields work
-  against it as against any blow. Intent line: `TRACKS`; badge: `TRACKING`.
+  against it as against any blow. On the field: `TRACKS` beside the damage badge, the two
+  squares it can turn to outlined amber and tagged `FOLLOWS`; badge on the enemy: `TRACKING`.
 - **Guard.** If the last round cost the enemy at least `guardTriggerFraction` of its max
   health, it opens the next round with `guardShield` shield, which lasts that round. Never two
   rounds running, never while stunned. The enemy still attacks.
@@ -65,6 +66,8 @@ the other half of their rounds.
   tracking turn in `ExecuteIntent`. `EnemyController.TacticsEnabled` (static) switches it all
   off; the scripted playtest does so outside its Tactics check.
 - `Combat/EncounterStoryDirector.cs`: `AnnounceTactics` (banners).
-- `UI/CharacterHUD.cs`, `UI/EnemyStatsUI.cs`: `TRACKS` in the intent, TRACKING and ENRAGED badges.
+- `FX/IntentMarkers.cs`: the attack drawn on the battlefield (beam, chevrons, target mark, `TRACKS` /
+  `FOLLOWS` tags). The corner intent text is hidden since 2026-12-06.
+- `UI/CharacterHUD.cs`: TRACKING and ENRAGED badges.
 - `Debug/PlaytestDriver.cs`: `Tactics` check. `Debug/PlaytestBot.cs`: the bot treats both
   squares beside a tracking blow as unsafe.

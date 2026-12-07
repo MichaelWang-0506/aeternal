@@ -303,6 +303,7 @@ namespace Aeternal.UI
             panel.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.75f);
 
             var box = new GameObject("Box", typeof(RectTransform), typeof(Image), typeof(Outline));
+            Aeternal.FX.UISkin.Frame(box, true);
             var boxRect = (RectTransform)box.transform;
             boxRect.SetParent(dimRect, false);
             Place(boxRect, new Vector2(0f, 0f), new Vector2(760f, 920f));
@@ -423,6 +424,7 @@ namespace Aeternal.UI
             var edge = go.GetComponent<Outline>();
             edge.effectColor = new Color(Gold.r, Gold.g, Gold.b, plain ? 0.45f : 0.9f);
             edge.effectDistance = new Vector2(2f, -2f);
+            Aeternal.FX.UISkin.Frame(go);
             AddSize(go, width, ButtonHeight);
 
             var button = go.GetComponent<Button>();

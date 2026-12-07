@@ -85,6 +85,22 @@ def recolor(src_rel, dst_rel, rules):
     write(dst_rel + '.meta', meta)
     return guid(dst_rel)
 
+def background(name):
+    """Paints a region's battle backdrop (backgrounds.py) and returns its sprite reference."""
+    import backgrounds
+    rel = f'Assets/Images/Backgrounds/{name}.png'
+    folder('Assets/Images/Backgrounds')
+    image = backgrounds.PAINTERS[name]()
+    image.save(p(rel))
+    # The city backdrop's import settings, with the sprite covering this image.
+    src = 'Assets/Images/Characters/steampunkcity.png'
+    meta = open(p(src + '.meta'), newline='').read()
+    old = re.search(r'guid: (\w+)', meta).group(1)
+    meta = meta.replace(f'guid: {old}', f'guid: {guid(rel)}', 1).replace('steampunkcity_0', f'{name}_0')
+    meta = meta.replace('width: 1024\n        height: 1024', f'width: {image.width}\n        height: {image.height}')
+    write(rel + '.meta', meta)
+    return f'{{fileID: {sprite_id(src)}, guid: {guid(rel)}, type: 3}}'
+
 def sprite_id(src_rel):
     meta = open(p(src_rel + '.meta')).read()
     return re.search(r'internalID: (-?\d+)', meta).group(1)
@@ -427,6 +443,7 @@ poseidon = encounter('Poseidon', 'poseidon', 90, 5, WATER, True, 'poseidon', [
 atlantis = asset(S + 'Atlantis.asset', 'MapData', 'Atlantis',
     '  regionName: Atlantis\n  shardName: Tide Pearl\n'
     '  backgroundTint: {r: 0.16, g: 0.34, b: 0.4, a: 1}\n  ambience: 1\n'
+    f'  battleBackground: {background("atlantis")}\n'
     '  startingDeck: {fileID: 11400000, guid: 21085a2bfd26475c801f12e228e9cb98, type: 2}\n'
     '  shiftDecks: []\n'
     f'  encounters:\n  - {ref(sailor)}\n  - {ref(lurker)}\n  - {ref(captain)}\n  - {ref(poseidon)}\n'

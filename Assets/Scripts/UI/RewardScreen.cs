@@ -229,7 +229,7 @@ namespace Aeternal.UI
             // The victory beat.
             for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / VictorySeconds)
             {
-                dimImage.color = new Color(0f, 0f, 0f, Mathf.Lerp(0f, 0.9f, Mathf.Clamp01(t * 3f)));
+                dimImage.color = new Color(0f, 0f, 0f, Mathf.Lerp(0f, 0.96f, Mathf.Clamp01(t * 3f)));
                 float slam = t < 0.18f ? Mathf.Lerp(2.2f, 0.92f, t / 0.18f) : Mathf.Lerp(0.92f, 1f, Mathf.Clamp01((t - 0.18f) / 0.15f));
                 title.rectTransform.localScale = new Vector3(slam, slam, 1f);
                 title.alpha = Mathf.Clamp01(t * 6f);
@@ -338,6 +338,7 @@ namespace Aeternal.UI
             var edge = go.GetComponent<Outline>();
             edge.effectColor = new Color(Gold.r, Gold.g, Gold.b, 0.6f);
             edge.effectDistance = new Vector2(2f, -2f);
+            Aeternal.FX.UISkin.Frame(go);
             go.GetComponent<Button>().onClick.AddListener(() => onClick());
             go.AddComponent<HoverScale>();
             var text = Text(go.transform, label, 30f, Color.white);

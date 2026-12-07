@@ -111,13 +111,16 @@ namespace Aeternal.Map
             var bg = Stretch(Rect("Background", root));
             var bgImage = bg.gameObject.AddComponent<Image>();
             bgImage.color = new Color(0.07f, 0.06f, 0.08f, 1f);
-            if (style.backgroundSprite != null)
+            // A region with a backdrop of its own shows it here too, dimmed; the rest tint the style's.
+            bool ownArt = run.CurrentMap.battleBackground != null;
+            if (ownArt || style.backgroundSprite != null)
             {
                 var art = Stretch(Rect("Art", bg));
                 var artImage = art.gameObject.AddComponent<Image>();
-                artImage.sprite = style.backgroundSprite;
+                artImage.sprite = ownArt ? run.CurrentMap.battleBackground : style.backgroundSprite;
                 var map = run.CurrentMap;
-                artImage.color = map.backgroundTint.a > 0f ? map.backgroundTint : new Color(0.3f, 0.3f, 0.36f, 1f);
+                artImage.color = ownArt ? new Color(0.62f, 0.62f, 0.62f, 1f)
+                    : map.backgroundTint.a > 0f ? map.backgroundTint : new Color(0.3f, 0.3f, 0.36f, 1f);
                 artImage.preserveAspect = false;
                 AmbientLayer.AddToUI(art, false, true, map.ambience == Aeternal.Encounters.RegionAmbience.Underwater);
             }
@@ -466,6 +469,7 @@ namespace Aeternal.Map
             var edge = go.GetComponent<Outline>();
             edge.effectColor = new Color(Gold.r, Gold.g, Gold.b, 0.6f);
             edge.effectDistance = new Vector2(2f, -2f);
+            Aeternal.FX.UISkin.Frame(go);
             go.GetComponent<Button>().onClick.AddListener(() => onClick());
             go.AddComponent<HoverScale>();
             var text = Text(go.transform, label, 28f, Color.white);

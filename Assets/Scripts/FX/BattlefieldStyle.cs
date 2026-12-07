@@ -53,6 +53,16 @@ namespace Aeternal.FX
         [Tooltip("Height of that edge, in world units.")]
         public float tileThickness = 0.14f;
 
+        [Header("Arena floor")]
+        [Tooltip("Stone of the round floor under the five squares.")]
+        public Color arenaColor = new Color(0.74f, 0.67f, 0.6f, 0.96f);
+        [Tooltip("How much of the region's terrain colour the stone takes on.")]
+        [Range(0f, 1f)] public float arenaRegionTint = 0.22f;
+        [Tooltip("How far the floor reaches past the outer squares, in world units.")]
+        public float arenaMargin = 0.2f;
+        [Tooltip("Height of the floor's dark side, in world units.")]
+        public float arenaThickness = 0.14f;
+
         [Header("Attack telegraph")]
         public Color attackBorderColor = new Color(1f, 0.32f, 0.25f, 1f);
         public Color attackFillColor = new Color(0.34f, 0.07f, 0.07f, 0.95f);
@@ -66,6 +76,14 @@ namespace Aeternal.FX
         public Color damageBadgeRimColor = new Color(1f, 0.8f, 0.35f, 1f);
         [Tooltip("Badge diameter relative to the tile width.")]
         public float damageBadgeSize = 0.46f;
+        [Tooltip("Width of the band of light from the enemy to an attacked tile, relative to the tile.")]
+        public float intentBeamWidth = 0.9f;
+        [Tooltip("Size of the chevrons that march from the enemy to an attacked tile, relative to the tile.")]
+        public float intentChevronSize = 0.46f;
+        [Tooltip("How many times a second a chevron crosses a third of the gap.")]
+        public float intentMarchSpeed = 1.1f;
+        [Tooltip("Squares a tracking blow can turn to: their border, mark and FOLLOWS tag.")]
+        public Color trackingColor = new Color(1f, 0.72f, 0.2f, 1f);
         [Tooltip("Border of the tiles the player can step to when standing on an attacked tile.")]
         public Color safeBorderColor = new Color(0.5f, 0.9f, 0.5f, 1f);
 
@@ -103,11 +121,9 @@ namespace Aeternal.FX
         public float resourceIconSize = 40f;
 
         [Header("Layout (keeps the scene UI from overlapping the battlefield)")]
-        [Tooltip("Show the enemy's intent above its head. Off: it is shown under the enemy's name " +
-                 "in the top-right corner instead (tall enemies leave no room above their head).")]
+        [Tooltip("Also write the enemy's intent above its head. Off by default: the attack is drawn " +
+                 "on the battlefield (IntentMarkers), and tall enemies leave no room above their head.")]
         public bool intentAboveHead = false;
-        [Tooltip("Where the intent line sits relative to the enemy name in the top-right corner.")]
-        public Vector2 intentOffsetFromName = new Vector2(0f, -70f);
         [Tooltip("Active-deck label, relative to the centre of the bottom-left resource panel.")]
         public Vector2 deckLabelPosition = new Vector2(0f, 160f);
         [Tooltip("Shift button, relative to the centre of the bottom-left resource panel.")]
@@ -124,7 +140,15 @@ namespace Aeternal.FX
         public Color buttonColor = new Color(0.1f, 0.09f, 0.11f, 0.92f);
         [Tooltip("End Turn: the button the player presses most.")]
         public Color primaryButtonColor = new Color(0.55f, 0.36f, 0.12f, 0.95f);
+        [Tooltip("Shift: tinted like Divine Focus, which it spends.")]
+        public Color shiftButtonColor = new Color(0.2f, 0.26f, 0.42f, 1f);
         public Color buttonTextColor = new Color(1f, 0.94f, 0.82f, 1f);
+        [Tooltip("The metal plate the whole bottom console is made of.")]
+        public Color consoleColor = new Color(0.46f, 0.38f, 0.32f, 1f);
+        [Tooltip("Trim along the console's top edge.")]
+        public Color consoleTrimColor = new Color(0.86f, 0.66f, 0.3f, 1f);
+        [Tooltip("Recessed wells in the console: the resource panel, the hand tray, the gauge slots.")]
+        public Color consoleWellColor = new Color(0.2f, 0.17f, 0.2f, 1f);
         [Tooltip("Font size of the combat log on the left; the log prefab's is too big to read past.")]
         public float logFontSize = 22f;
         public Color logColor = new Color(0.85f, 0.8f, 0.7f, 0.8f);
@@ -172,10 +196,33 @@ namespace Aeternal.FX
         [Tooltip("How far the backdrop sways with the mouse, in UI units (1080 tall). 0 = still.")]
         public float parallaxPixels = 14f;
 
-        [Header("Terrain (coral walls, Poseidon's terrain)")]
-        [Tooltip("Coral on a blocked square, its rounds-left number, and the banner when a wall rises.")]
+        [Header("Combat log")]
+        [Tooltip("Show the scrolling text log of actions on the left of the battlefield.")]
+        public bool showActionLog = false;
+
+        [Header("Card preview (what a hovered card would do, drawn on the battlefield)")]
+        [Tooltip("Outcome colours: the enemy's attack misses / lands / lands but is absorbed or costs something.")]
+        public Color previewSafeColor = new Color(0.45f, 1f, 0.55f, 1f);
+        public Color previewDangerColor = new Color(1f, 0.35f, 0.3f, 1f);
+        public Color previewWarnColor = new Color(1f, 0.8f, 0.25f, 1f);
+        [Tooltip("The damage number over the enemy.")]
+        public Color previewDamageColor = new Color(1f, 0.95f, 0.85f, 1f);
+        [Tooltip("Statuses and other side effects.")]
+        public Color previewNoteColor = new Color(0.85f, 0.8f, 1f, 1f);
+        [Tooltip("Text height, in tile widths.")]
+        public float previewTextSize = 3.4f;
+        [Tooltip("Size of the chevrons along a move's path, in tile widths.")]
+        public float previewStepSize = 0.36f;
+        [Tooltip("Pulses per second of the ghost, the landing glow and the health about to be lost.")]
+        public float previewPulseSpeed = 1.3f;
+
+        [Header("Terrain (walls on blocked squares)")]
+        [Tooltip("Width of a wall relative to its tile.")]
+        public float wallWidth = 0.96f;
+
+        [Tooltip("A wall on a blocked square, its rounds-left plaque, and the banner when it rises.")]
         public Color terrainColor = new Color(0.35f, 0.85f, 0.75f, 1f);
-        [Tooltip("Second coral colour, for the tips of the branches.")]
+        [Tooltip("Second wall colour: coral buds, magma cracks, glints on bone.")]
         public Color terrainTipColor = new Color(1f, 0.55f, 0.5f, 1f);
         [Tooltip("Fill of a blocked tile.")]
         public Color blockedTileColor = new Color(0.08f, 0.2f, 0.22f, 0.95f);

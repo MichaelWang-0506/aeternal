@@ -11,6 +11,9 @@ namespace Aeternal.UI
     {
         [Tooltip("Size of the preview relative to the card in hand.")]
         public float scale = 1.8f;
+        [Tooltip("Size for a card in the combat hand: smaller, so the copy stays below the battlefield, " +
+                 "where the card's outcome is drawn while it is hovered.")]
+        public float handScale = 1.3f;
         [Tooltip("Gap kept between the preview and the screen edges, in pixels.")]
         public float screenMargin = 12f;
 
@@ -72,6 +75,7 @@ namespace Aeternal.UI
             var source = (RectTransform)card.transform;
             var corners = new Vector3[4];
             source.GetWorldCorners(corners);
+            float scale = card.displayOnly ? this.scale : handScale;
             Vector2 size = (corners[2] - corners[0]) * scale;
             float x = (corners[0].x + corners[2].x) * 0.5f;
             float y = corners[0].y + size.y * 0.5f; // grow upward from the card's bottom edge

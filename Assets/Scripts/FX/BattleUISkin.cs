@@ -7,8 +7,8 @@ namespace Aeternal.FX
 {
     /// <summary>
     /// Restyles the combat scene's UGUI (bottom panels, hand tray, End Turn / Guard / discard
-    /// buttons, combat log) to the main menu's look: dark ink panels with a gold edge and
-    /// bronze buttons. Colours only, plus a caption on the discard counter; nothing moves and
+    /// buttons, combat log): one riveted metal console across the bottom with the resources and
+    /// the hand set into recessed wells, plate buttons, and a caption on the discard counter; nothing moves and
     /// no game state changes. Called by BattlefieldStyler once the scene's UI exists.
     /// </summary>
     public static class BattleUISkin
@@ -16,16 +16,25 @@ namespace Aeternal.FX
         /// <summary>Applies the style's battle UI colours to the current combat scene.</summary>
         public static void Apply(BattlefieldStyle style)
         {
-            Panel("Bottom Panel", style.panelColor, style.panelEdgeColor);
-            Panel("Player Status Panel", style.panelColor, style.panelEdgeColor);
+            // The bottom of the screen is one riveted console; what sits in it is set into wells.
+            var console = Sliced("Bottom Panel", ProceduralSprites.Plate(), style.consoleColor);
+            if (console != null) Trim(console.rectTransform, style.consoleTrimColor);
+            var status = Sliced("Player Status Panel", ProceduralSprites.Inset(), style.consoleWellColor);
             Panel("Card Panel", Color.clear, Color.clear);
-            Panel("Card Hand", style.handTrayColor, style.panelEdgeColor);
+            Sliced("Card Hand", ProceduralSprites.Inset(), style.consoleWellColor);
+            if (status != null)
+            {
+                foreach (var pips in status.GetComponentsInChildren<ResourcePips>())
+                    GaugeSlot((RectTransform)pips.transform, style.consoleWellColor * 0.6f);
+            }
             Panel("Discard Pile Card Panel", style.panelColor, style.panelEdgeColor);
 
             foreach (var endTurn in Object.FindObjectsByType<EndTurnButton>(FindObjectsSortMode.None))
                 Button(endTurn.gameObject, style.primaryButtonColor, style, bold: true);
             foreach (var guard in Object.FindObjectsByType<GuardButton>(FindObjectsSortMode.None))
                 Button(guard.gameObject, style.buttonColor, style, bold: false);
+            foreach (var shift in Object.FindObjectsByType<ShiftHUD>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (shift.shiftButton != null) Button(shift.shiftButton.gameObject, style.shiftButtonColor, style, bold: true);
             foreach (var discard in Object.FindObjectsByType<DiscardPileButton>(FindObjectsSortMode.None))
             {
                 Button(discard.gameObject, style.buttonColor, style, bold: true);
@@ -50,13 +59,77 @@ namespace Aeternal.FX
             }
         }
 
-        static void Panel(string objectName, Color fill, Color edge)
+        /// <summary>Gives a panel a sliced sprite with chunky pixels (2 canvas units each) in place of its flat fill.</summary>
+        static Image Sliced(string objectName, Sprite sprite, Color tint)
+        {
+            var go = GameObject.Find(objectName);
+            var image = go != null ? go.GetComponent<Image>() : null;
+            if (image == null) return null;
+            var outline = go.GetComponent<Outline>();
+            if (outline != null) outline.enabled = false;
+            image.sprite = sprite;
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 0.5f;
+            tint.a = 1f;
+            image.color = tint;
+            return image;
+        }
+
+        /// <summary>A riveted rail along a panel's top edge.</summary>
+        static void Trim(RectTransform panel, Color tint)
+        {
+            var go = new GameObject("Trim", typeof(RectTransform), typeof(Image));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(panel, false);
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(0f, 20f);
+            var image = go.GetComponent<Image>();
+            image.sprite = ProceduralSprites.Rail();
+            image.type = Image.Type.Tiled;
+            image.pixelsPerUnitMultiplier = 0.5f;
+            image.color = tint;
+            image.raycastTarget = false;
+        }
+
+        const float GaugeSlotWidth = 460f;
+
+        /// <summary>A dark slot behind a resource row, so the icons sit in a gauge rather than on bare panel.</summary>
+        static void GaugeSlot(RectTransform row, Color tint)
+        {
+            var go = new GameObject(row.name + " Slot", typeof(RectTransform), typeof(Image));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(row.parent, false);
+            rect.SetSiblingIndex(row.GetSiblingIndex());   // behind the row
+            // The row's content overflows its rect to the right: start at its left edge, fixed width.
+            rect.anchorMin = row.anchorMin;
+            rect.anchorMax = row.anchorMax;
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = new Vector2(row.anchoredPosition.x - row.sizeDelta.x * row.pivot.x - 18f, row.anchoredPosition.y);
+            rect.sizeDelta = new Vector2(GaugeSlotWidth, 62f);
+            var image = go.GetComponent<Image>();
+            image.sprite = ProceduralSprites.Inset();
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 0.5f;
+            tint.a = 1f;
+            image.color = tint;
+            image.raycastTarget = false;
+        }
+
+        static void Panel(string objectName, Color fill, Color edge, bool framed = false)
         {
             var go = GameObject.Find(objectName);
             var image = go != null ? go.GetComponent<Image>() : null;
             if (image == null) return;
             image.color = fill;
             if (edge.a <= 0f) return;
+            if (framed)
+            {
+                UISkin.Frame(go);
+                return;
+            }
             var outline = go.GetComponent<Outline>();
             if (outline == null) outline = go.AddComponent<Outline>();
             outline.effectColor = edge;
@@ -67,11 +140,14 @@ namespace Aeternal.FX
         static void Button(GameObject go, Color fill, BattlefieldStyle style, bool bold)
         {
             var image = go.GetComponent<Image>();
-            if (image != null) image.color = fill;
-            var outline = go.GetComponent<Outline>();
-            if (outline == null) outline = go.AddComponent<Outline>();
-            outline.effectColor = style.panelEdgeColor;
-            outline.effectDistance = new Vector2(2f, -2f);
+            if (image != null)
+            {
+                // The plate art is mid grey: brighten the tint so the button keeps its colour.
+                image.sprite = ProceduralSprites.Plate();
+                image.type = Image.Type.Sliced;
+                image.pixelsPerUnitMultiplier = 0.5f;
+                image.color = new Color(Mathf.Min(1f, fill.r * 1.7f + 0.08f), Mathf.Min(1f, fill.g * 1.7f + 0.08f), Mathf.Min(1f, fill.b * 1.7f + 0.08f), 1f);
+            }
 
             var button = go.GetComponent<Button>();
             if (button != null)

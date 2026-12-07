@@ -195,13 +195,23 @@ namespace Aeternal.UI
         }
 
         // Hovering shows an enlarged copy so the card text is readable.
-        public void OnPointerEnter(PointerEventData eventData) => CardHoverPreview.Show(this);
+        // A card in hand also shows, on the battlefield, what playing it would do.
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            CardHoverPreview.Show(this);
+            if (!displayOnly) Aeternal.FX.CardPlayPreview.Show(this, card);
+        }
 
-        public void OnPointerExit(PointerEventData eventData) => CardHoverPreview.Hide(this);
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            CardHoverPreview.Hide(this);
+            Aeternal.FX.CardPlayPreview.Hide(this);
+        }
 
         private void OnDisable()
         {
             CardHoverPreview.Hide(this);
+            Aeternal.FX.CardPlayPreview.Hide(this);
         }
 
         public void Setup(CardData data, Sprite sprite)

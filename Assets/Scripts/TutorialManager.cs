@@ -20,6 +20,8 @@ using Aeternal.UI;
 /// Pressing Next hides the tutorial, performs the held action so its animation plays out,
 /// and only then shows the next step.
 /// The Back / progress / Next / Skip bar is built at runtime.
+/// In a run (the prologue's first fight, set up by TutorialBuilder) it waits for the fight's
+/// story intro, and finishing or skipping it leaves the fight to be played out.
 /// </summary>
 public class TutorialManager : MonoBehaviour
 {
@@ -69,6 +71,7 @@ public class TutorialManager : MonoBehaviour
     DiscardPileButton discardPileButton;
     CardHandDisplay handDisplay;
     EndTurnButton endTurnButton;
+    CombatManager combat;
 
     bool[] gateDone;
     // Per step: the dimming overlays and the text box (the child holding the step's text).
@@ -88,6 +91,8 @@ public class TutorialManager : MonoBehaviour
     Color boostedPopupColor;
     bool discardSeenOpen;
     bool finished;
+    // False until the fight's story intro is over and the first step is up.
+    bool started = true;
 
     // The action the player chose, held until they press Next.
     CardUI pendingCard;
@@ -114,6 +119,7 @@ public class TutorialManager : MonoBehaviour
         turnManager = FindFirstObjectByType<TurnManager>();
         discardPileButton = FindFirstObjectByType<DiscardPileButton>();
         endTurnButton = FindFirstObjectByType<EndTurnButton>();
+        combat = FindFirstObjectByType<CombatManager>();
         foreach (var display in FindObjectsByType<CardHandDisplay>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (!display.isDiscardPileDisplay) handDisplay = display;
@@ -426,7 +432,7 @@ public class TutorialManager : MonoBehaviour
     /// <summary>Holds the first playable card clicked on a PlayCard step instead of playing it.</summary>
     bool InterceptCardPlay(CardUI card)
     {
-        if (executing || finished || CurrentGate != Gate.PlayCard || gateDone[currentIndex]) return false;
+        if (executing || finished || !started || CurrentGate != Gate.PlayCard || gateDone[currentIndex]) return false;
         // Let an unplayable card go through so the game reports why it can't be played.
         if (card.resolver != null && card.playerResources != null &&
             !card.resolver.CanPlay(card.card, card.playerResources)) return false;
@@ -444,15 +450,24 @@ public class TutorialManager : MonoBehaviour
         return true;
     }
 
-    void Start()
+    System.Collections.IEnumerator Start()
     {
         BuildControls();
+        // The fight's own story (narration, intro dialogue) comes first.
+        controlBar.SetActive(false);
+        foreach (var step in steps) step.panel.SetActive(false);
+        started = false;
+        while (Aeternal.Combat.EncounterStoryDirector.IntroPlaying) yield return null;
+        controlBar.SetActive(true);
+        started = true;
         Show(0);
     }
 
     void Update()
     {
-        if (finished) return;
+        if (finished || !started) return;
+        // The fight ended under the tutorial (the held card killed the enemy): get out of the way.
+        if (combat.IsGameOver) { Finish(); return; }
 
         // Keep keyboard input for the tutorial: a button left selected by a click would
         // otherwise also fire on Space/Enter (e.g. ending the turn a second time).
@@ -556,15 +571,25 @@ public class TutorialManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Leave the tutorial (finished or skipped). If it was opened by New Game, the run starts;
-    /// otherwise return to the main menu.
+    /// Leave the tutorial (finished or skipped). In a run the fight goes on without it;
+    /// opened on its own (the tutorial scene), it returns to the main menu.
     /// </summary>
     public void Finish()
     {
         if (finished) return;
         finished = true;
-        RunStarter.TutorialSeen = true;
-        if (RunStarter.StartPendingRun()) return;
+        var run = Aeternal.Core.RunManager.Instance;
+        if (run != null && run.HasActiveRun)
+        {
+            StopAllCoroutines();
+            spotlightTarget = null;
+            foreach (var step in steps) step.panel.SetActive(false);
+            controlBar.SetActive(false);
+            inputBlocker.SetActive(false);
+            // OnDisable hands cards, End Turn and Guard back to the game.
+            enabled = false;
+            return;
+        }
         if (sceneController != null) sceneController.LoadScene(mainMenuSceneName);
         else SceneManager.LoadScene(mainMenuSceneName);
     }
@@ -705,6 +730,7 @@ public class TutorialManager : MonoBehaviour
         var go = new GameObject(label, typeof(RectTransform), typeof(Image), typeof(Button));
         go.transform.SetParent(parent, false);
         go.GetComponent<Image>().color = buttonColor;
+        Aeternal.FX.UISkin.Frame(go);
         AddLayoutSize(go, width, 56f);
         var button = go.GetComponent<Button>();
         button.onClick.AddListener(() => onClick());

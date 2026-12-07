@@ -16,7 +16,9 @@ MonoBehaviour:
   shardName: Storm Shard
   backgroundTint: {r: 0.17, g: 0.12, b: 0.28, a: 1}
   ambience: 0
+  battleBackground: {fileID: 9126978527012861193, guid: 06aed7b483ed5bc094577179180d4ce2, type: 3}
   terrainColor: {r: 0.86, g: 0.84, b: 0.78, a: 1}
+  terrainLook: 2
   terrainTipColor: {r: 0.6, g: 0.55, b: 0.75, a: 1}
   startingDeck: {fileID: 11400000, guid: 21085a2bfd26475c801f12e228e9cb98, type: 2}
   shiftDecks: []

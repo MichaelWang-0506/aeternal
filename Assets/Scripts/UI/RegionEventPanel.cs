@@ -55,6 +55,7 @@ namespace Aeternal.UI
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
             box.sizeDelta = new Vector2(1100f, 760f);
             box.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.045f, 0.06f, 0.98f);
+            Aeternal.FX.UISkin.Frame(box.gameObject, true);
             var edge = box.gameObject.AddComponent<Outline>();
             edge.effectColor = Gold;
             edge.effectDistance = new Vector2(2f, -2f);
@@ -205,6 +206,7 @@ namespace Aeternal.UI
             var edge = go.GetComponent<Outline>();
             edge.effectColor = new Color(Gold.r, Gold.g, Gold.b, 0.5f);
             edge.effectDistance = new Vector2(2f, -2f);
+            Aeternal.FX.UISkin.Frame(go);
             var button = go.GetComponent<Button>();
             var colors = button.colors;
             colors.normalColor = new Color(0.85f, 0.85f, 0.85f, 1f);

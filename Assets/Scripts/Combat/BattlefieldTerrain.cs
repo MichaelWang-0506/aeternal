@@ -108,14 +108,17 @@ namespace Aeternal.Combat
         /// to the far side is a leap over the enemy: only its landing square matters. Shorter
         /// moves stop in front of terrain. blocked is true if terrain cut the move short.
         /// </summary>
-        public int MoveTarget(int from, int steps, out bool blocked)
+        public int MoveTarget(int from, int steps, out bool blocked) => MoveTarget(IsBlocked, from, steps, out blocked);
+
+        /// <summary>The same rule over any set of blocked squares (a forecast's what-if terrain).</summary>
+        public static int MoveTarget(Func<int, bool> isBlocked, int from, int steps, out bool blocked)
         {
             blocked = false;
             if (steps == 0) return from;
             if (Mathf.Abs(steps) == 2)
             {
                 int across = (from + 2) % Squares;
-                if (IsBlocked(across)) { blocked = true; return from; }
+                if (isBlocked(across)) { blocked = true; return from; }
                 return across;
             }
             int at = from;
@@ -123,7 +126,7 @@ namespace Aeternal.Combat
             for (int i = 0; i < Mathf.Abs(steps); i++)
             {
                 int next = (at + dir + Squares) % Squares;
-                if (IsBlocked(next)) { blocked = true; break; }
+                if (isBlocked(next)) { blocked = true; break; }
                 at = next;
             }
             return at;

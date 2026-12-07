@@ -156,11 +156,9 @@ namespace Aeternal.UI
             // New Game: where to start. Nothing is forced; each choice says what it skips.
             tutorialPanel = Modal("New Game", root, "NEW GAME");
             var prompt = Column("Rows", tutorialPanel.transform, new Vector2(0f, -40f), 14f);
-            MakeButton(prompt.transform, "Play Tutorial\n<size=55%><color=#DDDDDD>a guided fight, then the prologue</color></size>",
-                () => StartAt(RunStarter.StartPoint.Tutorial), primary: true, height: 96f);
-            MakeButton(prompt.transform, "Prologue\n<size=55%><color=#DDDDDD>the ruler's fall: the story from the start</color></size>",
-                () => StartAt(RunStarter.StartPoint.Prologue), height: 96f);
-            MakeButton(prompt.transform, "Skip Prologue\n<size=55%><color=#DDDDDD>begin in Zeusonia</color></size>",
+            MakeButton(prompt.transform, "Prologue\n<size=55%><color=#DDDDDD>the ruler's fall, with a guided first fight</color></size>",
+                () => StartAt(RunStarter.StartPoint.Prologue), primary: true, height: 96f);
+            MakeButton(prompt.transform, "Skip Prologue\n<size=55%><color=#DDDDDD>begin in Zeusonia, no tutorial</color></size>",
                 () => StartAt(RunStarter.StartPoint.FirstRegion), height: 96f);
             MakeButton(prompt.transform, "Back", ShowMenu);
 
@@ -175,7 +173,6 @@ namespace Aeternal.UI
 
         void StartAt(RunStarter.StartPoint start)
         {
-            if (start == RunStarter.StartPoint.Tutorial) RunStarter.TutorialSeen = true;
             runStarter.StartRun(start);
         }
 
@@ -269,6 +266,7 @@ namespace Aeternal.UI
             var edge = box.GetComponent<Outline>();
             edge.effectColor = Gold;
             edge.effectDistance = new Vector2(2f, -2f);
+            Aeternal.FX.UISkin.Frame(box, true);
 
             var heading = MakeText(dimRect, title, 56f);
             heading.fontStyle = FontStyles.Bold;
@@ -306,6 +304,7 @@ namespace Aeternal.UI
             var edge = go.GetComponent<Outline>();
             edge.effectColor = new Color(Gold.r, Gold.g, Gold.b, primary ? 0.9f : 0.45f);
             edge.effectDistance = new Vector2(2f, -2f);
+            Aeternal.FX.UISkin.Frame(go, primary);
             AddSize(go, width, height);
 
             var button = go.GetComponent<Button>();

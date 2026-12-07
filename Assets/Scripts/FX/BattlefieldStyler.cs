@@ -16,8 +16,9 @@ namespace Aeternal.FX
     /// BattlefieldStyle asset: a darkened, vignetted backdrop; larger characters with a ground
     /// shadow and backlight; raised, bordered tiles with a pulsing glow on the tiles the enemy
     /// will attack, each with a badge showing the damage it takes (and, while the player stands
-    /// on one, the safe tiles outlined green); coral rising on squares blocked by terrain, with
-    /// the rounds it still stands; a battle UI restyled to match the main menu
+    /// on one, the safe tiles outlined green); a round stone floor under the five squares; the
+    /// enemy's attack drawn from it to the squares it strikes (IntentMarkers) in place of the
+    /// corner intent text; walls on squares blocked by terrain (TerrainWalls); a battle UI restyled to match the main menu
     /// (BattleUISkin); a CharacterHUD with health, shield and statuses on the player and the
     /// enemy; and AP and DF as rows of icons (ResourcePips).
     /// Purely visual: it never changes game state, and needs no scene wiring.
@@ -38,9 +39,10 @@ namespace Aeternal.FX
         // Above the characters (2) and their HUDs (hudSortingOrder), so a badge under the
         // player is never hidden.
         const int BadgeOrder = 20;
-        // Coral sits on its tile, under the characters.
-        const int CoralOrder = -4;
-        const float CoralRise = 0.25f;   // seconds for coral to grow out of the tile
+        // The stone floor under the whole fight: over the vignette, under the tiles.
+        const int ArenaShadowOrder = -14;
+        const int ArenaSideOrder = -13;
+        const int ArenaOrder = -12;
 
         BattlefieldStyle style;
         EnemyController enemy;
@@ -51,10 +53,9 @@ namespace Aeternal.FX
         readonly bool[] attacked = new bool[4];
         readonly Transform[] damageBadges = new Transform[4];
         readonly TextMeshPro[] damageTexts = new TextMeshPro[4];
-        readonly SpriteRenderer[] corals = new SpriteRenderer[4];
-        readonly SpriteRenderer[] coralTips = new SpriteRenderer[4];
-        readonly TextMeshPro[] coralRounds = new TextMeshPro[4];
-        readonly float[] coralShown = new float[4];   // when the coral appeared (-1: hidden)
+        IntentMarkers markers;
+        TerrainWalls walls;
+        Vector3 arenaCentre;
         BattlefieldTerrain terrain;
         Aeternal.Player.PlayerPositioningComponent playerPos;
         // Per character: its sprite, and the shadow and backlight that follow it.
@@ -148,6 +149,8 @@ namespace Aeternal.FX
                 var enemyAnim = CharacterAnimator.ForEnemy(enemyBody, enemy.GetComponent<HealthComponent>(), enemy);
                 StatusVisuals.Attach(transform, enemyBody, enemy.GetComponent<StatusManager>(), enemyAnim, style);
             }
+            if (walls != null && playerBody != null && enemyBody != null && vis != null)
+                CardPlayPreview.Create(transform, style, combat, tileBorders, arenaCentre, playerBody, enemyBody, walls);
             ready = true;
         }
 
@@ -257,9 +260,9 @@ namespace Aeternal.FX
                 // A blocked tile is never a place to go: no safe outline on it.
                 tileBorders[i].color = attacked[i] ? style.attackBorderColor
                     : blocked ? style.TerrainColor
+                    : markers != null && markers.Follows(i) ? style.trackingColor
                     : inDanger ? safe : style.tileBorderColor;
                 UpdateDamageBadge(i, i == standing, pulse);
-                UpdateCoral(i, blocked);
                 tileFills[i].color = attacked[i] ? style.attackFillColor : blocked ? style.blockedTileColor : style.tileFillColor;
                 tileGlows[i].enabled = attacked[i];
                 if (attacked[i])
@@ -274,20 +277,23 @@ namespace Aeternal.FX
         void BuildBackground()
         {
             var cam = Camera.main;
-            if (style.backgroundSprite == null || cam == null || !cam.orthographic) return;
+            var map = RunManager.Instance != null && RunManager.Instance.HasActiveRun ? RunManager.Instance.CurrentMap : null;
+            // A region's own backdrop is painted in its final colours; the style's is tinted per region.
+            bool own = map != null && map.battleBackground != null;
+            var backdrop = own ? map.battleBackground : style.backgroundSprite;
+            if (backdrop == null || cam == null || !cam.orthographic) return;
 
             var go = new GameObject("Battlefield Background", typeof(SpriteRenderer));
             go.transform.SetParent(transform, false);
             var sr = go.GetComponent<SpriteRenderer>();
-            sr.sprite = style.backgroundSprite;
-            var map = RunManager.Instance != null && RunManager.Instance.HasActiveRun ? RunManager.Instance.CurrentMap : null;
-            sr.color = map != null && map.backgroundTint.a > 0f ? map.backgroundTint : style.backgroundTint;
+            sr.sprite = backdrop;
+            sr.color = own ? Color.white : map != null && map.backgroundTint.a > 0f ? map.backgroundTint : style.backgroundTint;
             sr.sortingOrder = BackgroundOrder;
 
             // Cover the whole camera view, cropping whichever side overflows.
             float viewHeight = cam.orthographicSize * 2f;
             float viewWidth = viewHeight * cam.aspect;
-            var size = style.backgroundSprite.bounds.size;
+            var size = backdrop.bounds.size;
             float scale = Mathf.Max(viewWidth / size.x, viewHeight / size.y);
             var center = new Vector3(cam.transform.position.x, cam.transform.position.y, 0f);
             go.transform.position = center;
@@ -334,74 +340,47 @@ namespace Aeternal.FX
                     tileGlows[i] = AddLayer(border, "Tile Glow", border.sprite, style.attackGlowScale, TileGlowOrder, style.attackGlowColor);
                     tileGlows[i].enabled = false;
                     MakeDamageBadge(i, border);
-                    MakeCoral(i, border);
                 }
             }
 
             var center = GameObject.Find(CenterTileName);
             var centerBorder = center != null ? center.GetComponent<SpriteRenderer>() : null;
             if (centerBorder != null) StyleTile(centerBorder, style.centerTileFillColor);
+            if (centerBorder == null || tileBorders[0] == null) return;
+
+            var map = RunManager.Instance != null && RunManager.Instance.HasActiveRun ? RunManager.Instance.CurrentMap : null;
+            BuildArena(centerBorder, map);
+            markers = IntentMarkers.Create(transform, style, enemy, terrain, tileBorders, centerBorder.bounds.center);
+            walls = TerrainWalls.Create(transform, style, terrain, tileBorders, map != null ? (int)map.terrainLook : 0);
+            arenaCentre = centerBorder.bounds.center;
         }
 
-        /// <summary>Coral (branches and tips) on a tile and its rounds-left number; hidden until terrain rises there.</summary>
-        void MakeCoral(int direction, SpriteRenderer tile)
+        /// <summary>
+        /// The round stone floor the five squares stand on, with a dark side under it and a soft
+        /// shadow, so the fight happens on a place rather than on squares floating over the backdrop.
+        /// </summary>
+        void BuildArena(SpriteRenderer centre, Aeternal.Encounters.MapData map)
         {
-            var bounds = tile.bounds;
-            float size = bounds.size.x * 0.82f;
-            var branches = new GameObject("Coral", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
-            branches.transform.SetParent(transform, false);
-            branches.transform.position = bounds.center;
-            branches.sprite = ProceduralSprites.Coral();
-            branches.color = style.TerrainColor;
-            branches.sortingLayerID = tile.sortingLayerID;
-            branches.sortingOrder = CoralOrder;
+            Vector3 middle = centre.bounds.center;
+            float reach = Vector3.Distance(tileBorders[0].bounds.center, middle);
+            float radius = reach + tileBorders[0].bounds.extents.x + style.arenaMargin;
+            // A region with terrain of its own lends the stone a little of its colour.
+            var stone = map != null && map.terrainColor.a > 0f ? Color.Lerp(style.arenaColor, map.terrainColor, style.arenaRegionTint) : style.arenaColor;
+            stone.a = style.arenaColor.a;
 
-            var tips = new GameObject("Coral Tips", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
-            tips.transform.SetParent(branches.transform, false);
-            tips.sprite = ProceduralSprites.CoralTips();
-            tips.color = style.TerrainTipColor;
-            tips.sortingLayerID = tile.sortingLayerID;
-            tips.sortingOrder = CoralOrder + 1;
-
-            var text = new GameObject("Coral Rounds", typeof(RectTransform)).AddComponent<TextMeshPro>();
-            text.transform.SetParent(transform, false);
-            text.transform.position = new Vector3(bounds.min.x + size * 0.18f, bounds.max.y - size * 0.18f, 0f);
-            text.rectTransform.sizeDelta = new Vector2(size * 0.5f, size * 0.4f);
-            text.alignment = TextAlignmentOptions.Center;
-            text.fontStyle = FontStyles.Bold;
-            text.fontSize = size * 3.2f;
-            text.color = style.TerrainColor;
-            text.outlineWidth = 0.25f;
-            text.outlineColor = new Color32(0, 0, 0, 255);
-            text.sortingLayerID = tile.sortingLayerID;
-            text.sortingOrder = BadgeOrder;
-
-            branches.transform.localScale = Vector3.one * size;
-            corals[direction] = branches;
-            coralTips[direction] = tips;
-            coralRounds[direction] = text;
-            coralShown[direction] = -1f;
-            branches.gameObject.SetActive(false);
-            text.gameObject.SetActive(false);
+            var shadow = AddLayer(centre, "Arena Shadow", ProceduralSprites.SoftEllipse(), 1f, ArenaShadowOrder, new Color(0f, 0f, 0f, 0.55f));
+            Place(shadow.transform, middle + Vector3.down * style.arenaThickness * 1.5f, radius * 2.5f);
+            var side = AddLayer(centre, "Arena Side", ProceduralSprites.ArenaFloor(reach / radius), 1f, ArenaSideOrder, style.tileSideColor);
+            Place(side.transform, middle + Vector3.down * style.arenaThickness, radius * 2f);
+            var floor = AddLayer(centre, "Arena Floor", ProceduralSprites.ArenaFloor(reach / radius), 1f, ArenaOrder, stone);
+            Place(floor.transform, middle, radius * 2f);
         }
 
-        /// <summary>Shows the coral on a blocked tile, growing out of it when the terrain first rises.</summary>
-        void UpdateCoral(int direction, bool blocked)
+        void Place(Transform layer, Vector3 position, float worldSize)
         {
-            var coral = corals[direction];
-            if (coral == null) return;
-            if (coral.gameObject.activeSelf != blocked) coral.gameObject.SetActive(blocked);
-            if (coralRounds[direction].gameObject.activeSelf != blocked) coralRounds[direction].gameObject.SetActive(blocked);
-            if (!blocked) { coralShown[direction] = -1f; return; }
-            if (coralShown[direction] < 0f) coralShown[direction] = Time.time;
-            float k = Mathf.Clamp01((Time.time - coralShown[direction]) / CoralRise);
-            float grow = 1f - (1f - k) * (1f - k);
-            var tile = tileBorders[direction];
-            float size = tile != null ? tile.bounds.size.x * 0.82f : 1f;
-            coral.transform.localScale = new Vector3(size, size * grow, 1f);
-            if (tile != null) coral.transform.position = tile.bounds.center + Vector3.down * (size * 0.5f * (1f - grow));
-            int left = terrain != null ? terrain.RoundsLeft(direction) : 0;
-            coralRounds[direction].text = left.ToString();
+            layer.SetParent(transform, false);
+            layer.position = position;
+            layer.localScale = new Vector3(worldSize, worldSize, 1f);
         }
 
         /// <summary>
@@ -498,8 +477,8 @@ namespace Aeternal.FX
 
         /// <summary>
         /// Moves the scene UI that collided with the battlefield or with each other:
-        /// the enemy's intent goes under its name in the top-right corner (there is no room
-        /// above a tall enemy's head), the Shift controls move into the resource panel next to
+        /// the enemy's name and intent leave the top-right corner (the name is on the enemy's
+        /// HUD, the intent is drawn on the battlefield), the Shift controls move into the resource panel next to
         /// the Divine Focus they spend, and the draw pile stacks tightly instead of fanning out.
         /// </summary>
         void ArrangeSceneUI()
@@ -507,17 +486,13 @@ namespace Aeternal.FX
             BattleUISkin.Apply(style);
             foreach (var ui in FindObjectsByType<EnemyStatsUI>(FindObjectsSortMode.None))
             {
-                if (ui.intentText == null) continue;
-                ui.intentText.color = style.intentColor;
-                ui.intentText.fontStyle = TMPro.FontStyles.Bold;
-                if (ui.enemyNameText != null)
-                {
-                    // Directly under the name, in the space the hidden health lines left.
-                    var nameRect = ui.enemyNameText.rectTransform;
-                    var intent = ui.intentText.rectTransform;
-                    intent.anchoredPosition = nameRect.anchoredPosition + style.intentOffsetFromName;
-                }
+                if (ui.enemyNameText != null) ui.enemyNameText.gameObject.SetActive(false);
+                if (ui.intentText != null) ui.intentText.gameObject.SetActive(false);
             }
+
+            // The running text log on the left is off by default: the field itself shows what happens.
+            var log = ActionLog.Instance;
+            if (log != null && log.logParent != null && !style.showActionLog) log.logParent.gameObject.SetActive(false);
 
             var stats = FindFirstObjectByType<PlayerStatsUI>();
             foreach (var shift in FindObjectsByType<ShiftHUD>(FindObjectsInactive.Include, FindObjectsSortMode.None))

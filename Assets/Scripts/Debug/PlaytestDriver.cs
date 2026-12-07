@@ -461,6 +461,18 @@ namespace Aeternal.DevTools
 
             int behind = (pos.facingIndex + 2) % 4;
             int hp = enemyHealth.getHealth;
+            var wave = Get("Hidden Wave");
+            if (wave != null)
+            {
+                // Hovering it shows a faint wall where the terrain would rise.
+                Aeternal.FX.CardPlayPreview.Show(this, wave);
+                yield return Wait(0.4f);
+                var seen = Aeternal.FX.CardPlayPreview.Current;
+                Check(seen != null && seen.wallSquare == behind && seen.enemyHealthLoss == 5,
+                      $"Hidden Wave's preview: terrain on square {seen?.wallSquare} (behind the enemy: {behind}), {seen?.enemyHealthLoss} damage");
+                yield return Shot("card-preview-wall");
+                Aeternal.FX.CardPlayPreview.Hide(this);
+            }
             Play("Hidden Wave");
             Check(terrain.IsBlocked(behind) && enemyHealth.getHealth == hp - 5, "Hidden Wave: 5 damage and terrain behind the enemy");
             yield return Wait(0.6f);
@@ -505,21 +517,50 @@ namespace Aeternal.DevTools
         static RegionMapView MapView() => FindFirstObjectByType<RegionMapView>();
 
         /// <summary>
-        /// Opens the tutorial's first step and checks that Guard, which the tutorial doesn't
-        /// teach, is greyed out and locked; then goes back to the New Game choices.
+        /// New Game at the prologue: its first fight is the guided one. Waits out the story intro,
+        /// checks the first step and that Guard (which the tutorial doesn't teach) is locked,
+        /// steps to the card step, plays a held card, skips the rest and checks the fight is
+        /// handed back; then returns to the New Game choices.
         /// </summary>
         IEnumerator Tutorial()
         {
-            Check(Click("Play Tutorial"), "click Play Tutorial");
+            Check(Click("Prologue"), "click Prologue");
+            autoAdvance = true;
             yield return Until(() => FindFirstObjectByType<TutorialManager>() != null
-                && FindFirstObjectByType<GuardButton>() != null, 20f, "tutorial loads");
-            yield return Wait(2f);
+                && FindFirstObjectByType<GuardButton>() != null, 30f, "the prologue's first fight loads with the tutorial");
+            var run = RunManager.Instance;
+            Check(SceneManager.GetActiveScene().name == run.combatSceneName && run.HasActiveRun && run.ClearedCount == 0,
+                  $"the tutorial runs in the prologue's own first fight ({SceneManager.GetActiveScene().name}, {run.CurrentEncounter?.displayName})");
+            yield return Until(() => GameObject.Find("1-Welcome") != null, 90f, "after the fight's story intro, the tutorial's first step shows");
+            yield return Wait(1f);
             yield return Shot("tutorial-first-step");
             var guard = FindFirstObjectByType<GuardButton>();
             var combat = FindFirstObjectByType<CombatManager>();
             Check(guard != null && !guard.GetComponent<Button>().interactable, "tutorial: the Guard button is greyed out");
             Check(combat != null && !combat.CanGuard && !combat.Guard(), "tutorial: Guard can't be used (button or X)");
 
+            Check(Click("Next >"), "tutorial: Next");
+            yield return Wait(0.5f);
+            yield return Shot("tutorial-battlefield-step");
+            for (int i = 0; i < 3; i++) { Click("Next >"); yield return Wait(0.4f); }
+            Check(GameObject.Find("5-Card Area") != null, "tutorial: the fifth step asks for a card to be played");
+            int inHand = combat.deckManager.hand.Count;
+            HandCards().OrderBy(c => c.card.costAP).First().OnClickPlayCard();
+            yield return Wait(0.6f);
+            Check(combat.deckManager.hand.Count == inHand, "tutorial: the chosen card is held, not played yet");
+            yield return Shot("tutorial-card-held");
+            Check(Click("Next >"), "tutorial: Next plays the held card");
+            yield return Until(() => combat.deckManager.hand.Count == inHand - 1 && GameObject.Find("6-Discard Pile") != null, 10f,
+                               "tutorial: the card is played, then the discard pile step shows");
+            yield return Shot("tutorial-discard-step");
+
+            Check(Click("Skip Tutorial"), "click Skip Tutorial");
+            yield return Wait(0.5f);
+            Check(GameObject.Find("6-Discard Pile") == null && CardUI.PlayInterceptor == null && combat.CanGuard && !combat.IsGameOver,
+                  "skipping the tutorial hands the fight back: no slide, cards and Guard unlocked, the fight goes on");
+            yield return Shot("tutorial-skipped");
+
+            run.ResetRun();
             SceneManager.LoadScene("MainMenu");
             yield return Until(() => FindFirstObjectByType<MainMenuController>() != null, 15f, "back to the main menu");
             yield return Wait(1f);
@@ -590,6 +631,8 @@ namespace Aeternal.DevTools
                     yield return Wait(0.4f);
                     Check(!PauseMenu.IsPaused && Time.timeScale == 1f, "Resume unpauses");
                 }
+
+                yield return CardPreview(combat);
 
                 int apBefore = combat.playerResources.currentAP;
                 bool guarded = combat.Guard();
@@ -1166,6 +1209,56 @@ namespace Aeternal.DevTools
             yield return Turn();
             Check(!status.HasStatusBehavior(StatusEffectBehavior.Corrosion) && ap.currentAP == ap.maxAP,
                   $"Corrosion wears off after {encounter.corrosionTurns} turns: AP {ap.currentAP}/{ap.maxAP}");
+        }
+
+        /// <summary>
+        /// Hovering a card in hand draws its outcome on the battlefield; the forecast must match
+        /// what the resolver then does. Effects are resolved directly and undone, so the hand,
+        /// AP and the enemy's health are as before.
+        /// </summary>
+        IEnumerator CardPreview(CombatManager combat)
+        {
+            var player = combat.playerHealth.gameObject;
+            var enemyHealth = combat.enemy.GetComponent<HealthComponent>();
+            var pos = player.GetComponent<Aeternal.Player.PlayerPositioningComponent>();
+            int ap = combat.playerResources.currentAP;
+            var hand = HandCards().Where(c => c.card.costAP <= ap).ToList();
+            bool Moves(CardUI c) => c.card.effects.Any(e => e.effectType == EffectType.Move);
+            bool Hits(CardUI c) => c.card.effects.Any(e => e.effectType == EffectType.Damage && e.target == EffectTarget.Enemy);
+            var picks = new[] { (hand.FirstOrDefault(Moves), "move"), (hand.FirstOrDefault(c => Hits(c) && !Moves(c)), "damage") };
+            foreach (var (ui, what) in picks)
+            {
+                if (ui == null) { Note($"No affordable {what} card in hand: its preview was not checked."); continue; }
+                ui.OnPointerEnter(null);
+                yield return Wait(0.5f);
+                var f = Aeternal.FX.CardPlayPreview.Current;
+                Check(f != null && f.Playable, $"hovering {ui.card.DisplayName} previews it on the battlefield");
+                yield return Shot($"card-preview-{what}");
+                if (f == null) { ui.OnPointerExit(null); continue; }
+
+                int square = pos.facingIndex, hp = enemyHealth.getHealth;
+                var ctx = new CardContext { caster = player, enemy = combat.enemy.gameObject, startSquare = square };
+                foreach (var effect in ui.card.effects.Where(e => e.effectType == EffectType.Move || e.effectType == EffectType.Damage))
+                    combat.cardResolver.ResolveEffect(effect, ctx, combat.deckManager);
+                Check(pos.facingIndex == f.toSquare && hp - enemyHealth.getHealth == f.enemyHealthLoss,
+                      $"{ui.card.DisplayName} did what its preview said: square {square} -> {pos.facingIndex} (forecast {f.toSquare}), " +
+                      $"enemy -{hp - enemyHealth.getHealth} (forecast -{f.enemyHealthLoss})");
+                pos.SetFacingIndex(square);
+                enemyHealth.SetCurrentHealth(hp);
+
+                if (what == "damage" && f.enemyHealthLoss > 0)
+                {
+                    enemyHealth.SetCurrentHealth(1);
+                    yield return Wait(0.3f);
+                    var kill = Aeternal.FX.CardPlayPreview.Current;
+                    Check(kill != null && kill.enemyDies, $"{ui.card.DisplayName}'s preview marks a killing blow");
+                    yield return Shot("card-preview-kill");
+                    enemyHealth.SetCurrentHealth(hp);
+                }
+                ui.OnPointerExit(null);
+                yield return Wait(0.2f);
+                Check(Aeternal.FX.CardPlayPreview.Current == null, "the preview goes when the mouse leaves the card");
+            }
         }
 
         static List<CardUI> HandCards() =>

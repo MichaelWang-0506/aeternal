@@ -67,7 +67,9 @@ namespace Aeternal.UI
 
             var dim = Rect("Dim", transform);
             Fill(dim);
-            dim.gameObject.AddComponent<Image>().color = new Color(0.02f, 0.02f, 0.03f, 0.92f);
+            // Opaque: the map behind it showed through the wares.
+            dim.gameObject.AddComponent<Image>().color = new Color(0.03f, 0.025f, 0.04f, 1f);
+            Aeternal.FX.UISkin.Backdrop(dim, new Color(0.3f, 0.24f, 0.16f, 1f));
 
             var title = Text(dim, "HERMUS, THE DIVINE MERCHANT", 54f, Gold);
             title.fontStyle = FontStyles.Bold;
@@ -299,6 +301,7 @@ namespace Aeternal.UI
             var edge = go.GetComponent<Outline>();
             edge.effectColor = new Color(Gold.r, Gold.g, Gold.b, 0.6f);
             edge.effectDistance = new Vector2(2f, -2f);
+            Aeternal.FX.UISkin.Frame(go);
             var button = go.GetComponent<Button>();
             var colors = button.colors;
             colors.disabledColor = new Color(0.5f, 0.5f, 0.5f, 0.5f);

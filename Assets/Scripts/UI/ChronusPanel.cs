@@ -61,6 +61,7 @@ namespace Aeternal.UI
             var dim = MakeRect("Dim", transform);
             Fill(dim);
             dim.gameObject.AddComponent<Image>().color = new Color(0.02f, 0.02f, 0.04f, 1f); // opaque: the scene the run ended in is over
+            Aeternal.FX.UISkin.Backdrop(dim, new Color(0.2f, 0.17f, 0.34f, 1f));
 
             var title = MakeText(dim, "CHRONUS'S LOOP", 54f, Gold);
             title.fontStyle = FontStyles.Bold;
@@ -127,6 +128,7 @@ namespace Aeternal.UI
         void Row(ChronusBonus bonus)
         {
             var row = new GameObject(bonus.id, typeof(RectTransform), typeof(Image), typeof(Outline));
+            Aeternal.FX.UISkin.Frame(row);
             var rect = (RectTransform)row.transform;
             rect.SetParent(list, false);
             rect.sizeDelta = new Vector2(1300f, 132f);
@@ -204,6 +206,7 @@ namespace Aeternal.UI
             var edge = go.GetComponent<Outline>();
             edge.effectColor = new Color(Gold.r, Gold.g, Gold.b, 0.6f);
             edge.effectDistance = new Vector2(2f, -2f);
+            Aeternal.FX.UISkin.Frame(go);
             var button = go.GetComponent<Button>();
             var colors = button.colors;
             colors.disabledColor = new Color(0.5f, 0.5f, 0.5f, 0.5f);

@@ -203,6 +203,7 @@ namespace Aeternal.UI
             var edge = go.GetComponent<Outline>();
             edge.effectColor = new Color(Gold.r, Gold.g, Gold.b, 0.6f);
             edge.effectDistance = new Vector2(2f, -2f);
+            Aeternal.FX.UISkin.Frame(go);
             go.GetComponent<Button>().onClick.AddListener(() => onClick());
             go.AddComponent<HoverScale>();
             var text = Text(go.transform, label, 32f, Color.white);

@@ -42,6 +42,11 @@ namespace Aeternal.Core
         public EncounterData CurrentEncounter { get; private set; }
 
         public bool HasActiveRun => CurrentMap != null;
+        /// <summary>
+        /// The run's first fight is still to be guided by the tutorial (a new game begun at the
+        /// prologue). Taken by the tutorial when that fight loads.
+        /// </summary>
+        public bool TutorialPending { get; set; }
 
         /// <summary>
         /// Where the time loop starts over: the last region this run began from scratch (one that
@@ -164,6 +169,7 @@ namespace Aeternal.Core
         public void StartRun(MapData map)
         {
             CurrentMap = map;
+            TutorialPending = false;
             if (map != null && !map.keepsProgress) LoopMap = map;
             CurrentNodeIndex = -1;
             ClearedCount = 0;

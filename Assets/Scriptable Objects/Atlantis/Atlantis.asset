@@ -16,6 +16,7 @@ MonoBehaviour:
   shardName: Tide Pearl
   backgroundTint: {r: 0.16, g: 0.34, b: 0.4, a: 1}
   ambience: 1
+  battleBackground: {fileID: 9126978527012861193, guid: 99bdca7548835a128e59275c34fe4e45, type: 3}
   startingDeck: {fileID: 11400000, guid: 21085a2bfd26475c801f12e228e9cb98, type: 2}
   shiftDecks: []
   encounters:

@@ -16,7 +16,9 @@ MonoBehaviour:
   shardName: Forge Ember
   backgroundTint: {r: 0.5, g: 0.2, b: 0.13, a: 1}
   ambience: 0
+  battleBackground: {fileID: 9126978527012861193, guid: 230ad483192352e08ad3b6e7579f0d93, type: 3}
   terrainColor: {r: 1, g: 0.45, b: 0.12, a: 1}
+  terrainLook: 1
   terrainTipColor: {r: 1, g: 0.85, b: 0.35, a: 1}
   startingDeck: {fileID: 11400000, guid: 21085a2bfd26475c801f12e228e9cb98, type: 2}
   shiftDecks: []

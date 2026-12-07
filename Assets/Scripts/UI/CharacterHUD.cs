@@ -39,6 +39,9 @@ namespace Aeternal.UI
         RectTransform hpTrail;
         RectTransform hpFill;
         RectTransform shieldFill;
+        RectTransform hpForecast;
+        Image hpForecastImage;
+        int forecastLoss;
         RectTransform intent;
         TMP_Text hpText;
         RectTransform badgeRow;
@@ -139,6 +142,10 @@ namespace Aeternal.UI
             // Behind the health fill: shows the health just lost, then drains away.
             hpTrail = MakeFill("Damage Trail", back, new Color(1f, 0.92f, 0.7f, 0.85f));
             hpFill = MakeFill("Health", back, barColor);
+            // Over the health fill: the stretch a hovered card (or the attack after it) would take.
+            hpForecast = MakeFill("Forecast", back, Color.white);
+            hpForecastImage = hpForecast.GetComponent<Image>();
+            hpForecast.gameObject.SetActive(false);
             shieldFill = MakeFill("Shield", back, style.shieldBarColor);
             hpText = MakeText("Value", back, "", 11f, TextAlignmentOptions.Center, Color.white);
             AddTextOutline(hpText);
@@ -184,6 +191,7 @@ namespace Aeternal.UI
             bottom.anchoredPosition = new Vector2(0f, handTop < bounds.center.y ? Mathf.Max(under, aboveHand) : under);
 
             RefreshHealth();
+            RefreshForecast();
             DrainTrail();
             RefreshStatus();
             AnimateBadgePops();
@@ -299,6 +307,23 @@ namespace Aeternal.UI
             shieldFill.anchorMin = new Vector2(hpRatio, 0f);
             shieldFill.anchorMax = new Vector2(shieldEnd, 1f);
             hpText.text = shield > 0 ? $"{hp}/{max}  +{shield}" : $"{hp}/{max}";
+        }
+
+        /// <summary>
+        /// Blinks the end of the health bar that would be lost (a hovered card's forecast). 0 clears it.
+        /// </summary>
+        public void SetForecast(int healthLoss) => forecastLoss = Mathf.Max(0, healthLoss);
+
+        void RefreshForecast()
+        {
+            bool on = forecastLoss > 0 && lastMax > 0 && lastHp > 0;
+            if (hpForecast.gameObject.activeSelf != on) hpForecast.gameObject.SetActive(on);
+            if (!on) return;
+            float left = Mathf.Clamp01((float)(lastHp - forecastLoss) / lastMax);
+            hpForecast.anchorMin = new Vector2(left, 0f);
+            hpForecast.anchorMax = new Vector2(hpRatio, 1f);
+            float blink = 0.5f + 0.5f * Mathf.Sin(Time.time * style.previewPulseSpeed * Mathf.PI * 2f);
+            hpForecastImage.color = new Color(1f, 1f, 1f, Mathf.Lerp(0.35f, 0.95f, blink));
         }
 
         /// <summary>One badge in the status row.</summary>

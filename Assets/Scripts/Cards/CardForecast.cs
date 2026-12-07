@@ -1,0 +1,236 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Aeternal.Combat;
+using Aeternal.Enemies;
+using Aeternal.Player;
+using Aeternal.Stats;
+using Aeternal.Status;
+
+namespace Aeternal.Cards
+{
+    /// <summary>
+    /// What playing a card would do right now, worked out without changing anything: where the
+    /// player ends up, what the enemy and the player lose or gain, terrain raised, and whether
+    /// the enemy's telegraphed attack then lands. Follows CardResolver effect by effect; shown
+    /// on the battlefield while a card in hand is hovered (FX/CardPlayPreview).
+    /// <example><code>var f = CardForecast.For(card, player, enemy, BattlefieldTerrain.Current);
+    /// if (f.Moves) Debug.Log($"to square {f.toSquare}, takes {f.incoming}");</code></example>
+    /// </summary>
+    public class CardForecast
+    {
+        /// <summary>The player has the AP for the card.</summary>
+        public bool affordable = true;
+        /// <summary>The player is not stunned.</summary>
+        public bool canAct = true;
+        /// <summary>The card would resolve if clicked.</summary>
+        public bool Playable => affordable && canAct;
+
+        /// <summary>Square the player stands on now and after the card (0=Up, 1=Right, 2=Down, 3=Left; -1 unknown).</summary>
+        public int fromSquare = -1, toSquare = -1;
+        /// <summary>Terrain cut a move short (or stopped it entirely).</summary>
+        public bool moveBlocked;
+        public bool Moves => toSquare != fromSquare;
+
+        /// <summary>Health and shield the enemy loses.</summary>
+        public int enemyHealthLoss, enemyShieldLoss;
+        public bool enemyDies;
+        /// <summary>Health the card costs the player, health it restores, shield it adds.</summary>
+        public int selfHealthLoss, heal, shield;
+
+        /// <summary>Square terrain rises on, or -1.</summary>
+        public int wallSquare = -1;
+        /// <summary>Rounds of water cage if the raised terrain collapses into one, else 0.</summary>
+        public int cageRounds;
+
+        /// <summary>The enemy's telegraphed attack reaches the player's final square.</summary>
+        public bool attacked;
+        /// <summary>It reaches it only by turning after the player (a tracking blow).</summary>
+        public bool tracked;
+        /// <summary>Health that attack takes after Dodge and shields (0 when it misses).</summary>
+        public int incoming;
+        /// <summary>The card gives the player a Dodge.</summary>
+        public bool givesDodge;
+
+        /// <summary>Short upper-case lines for everything else the card does to each side.</summary>
+        public readonly List<string> enemyNotes = new List<string>();
+        public readonly List<string> selfNotes = new List<string>();
+
+        /// <summary>A stand-in for a HealthComponent that hits can be tried on.</summary>
+        class Body
+        {
+            public int health, max, shield;
+            public bool dodge, invulnerable, overheal, exists;
+
+            public Body(GameObject go)
+            {
+                var hc = go != null ? go.GetComponent<HealthComponent>() : null;
+                if (hc == null) return;
+                exists = true;
+                health = hc.getHealth;
+                max = hc.GetMaxHealth();
+                shield = hc.GetTotalShield();
+                invulnerable = hc.invulnerable;
+                overheal = hc.statsRef != null && hc.statsRef.allowOverheal;
+                var sm = go.GetComponent<StatusManager>();
+                dodge = sm != null && sm.HasStatusBehavior(StatusEffectBehavior.Dodge);
+            }
+
+            /// <summary>Same order as HealthComponent.TakeDamage: Dodge, then shields (not for True damage), then health.</summary>
+            public void Hit(int amount, DamageType type, out int healthLoss, out int shieldLoss)
+            {
+                healthLoss = shieldLoss = 0;
+                if (!exists || invulnerable) return;
+                if (dodge) { dodge = false; return; }
+                if (type != DamageType.True)
+                {
+                    shieldLoss = Mathf.Min(shield, amount);
+                    shield -= shieldLoss;
+                }
+                healthLoss = Mathf.Min(health, amount - shieldLoss);
+                health -= healthLoss;
+            }
+        }
+
+        /// <summary>Forecasts one card for the current state of the fight. terrain may be null.</summary>
+        public static CardForecast For(CardData card, GameObject caster, GameObject enemy, BattlefieldTerrain terrain)
+        {
+            var f = new CardForecast();
+            if (card == null || caster == null) return f;
+
+            var resources = caster.GetComponent<Resources.ResourceComponent>();
+            f.affordable = resources == null || resources.currentAP >= card.costAP;
+            var casterStatus = caster.GetComponent<StatusManager>();
+            f.canAct = casterStatus == null || casterStatus.CanAct();
+
+            var pos = caster.GetComponent<PlayerPositioningComponent>();
+            int square = pos != null ? pos.facingIndex : -1;
+            f.fromSquare = f.toSquare = square;
+            int startSquare = square;
+
+            var walls = new bool[BattlefieldTerrain.Squares];
+            for (int i = 0; i < walls.Length; i++) walls[i] = terrain != null && terrain.IsBlocked(i);
+            var self = new Body(caster);
+            var foe = new Body(enemy);
+            var enemyStatus = enemy != null ? enemy.GetComponent<StatusManager>() : null;
+
+            foreach (var eff in card.effects)
+            {
+                if (eff == null) continue;
+                if (eff.condition == EffectCondition.TerrainBehindEnemy && (square < 0 || !walls[(square + 2) % 4])) continue;
+                bool onSelf = eff.target == EffectTarget.Self;
+                bool onEnemy = eff.target == EffectTarget.Enemy;
+                var notes = onSelf ? f.selfNotes : f.enemyNotes;
+                switch (eff.effectType)
+                {
+                    case EffectType.Damage:
+                        if (onEnemy) f.HitEnemy(foe, eff.magnitude, eff.damageType);
+                        else if (onSelf)
+                        {
+                            self.Hit(eff.magnitude, eff.damageType, out int lost, out _);
+                            f.selfHealthLoss += lost;
+                        }
+                        break;
+                    case EffectType.Heal:
+                        if (onSelf && self.exists)
+                        {
+                            int healed = self.overheal ? eff.magnitude : Mathf.Clamp(self.max - self.health, 0, eff.magnitude);
+                            self.health += healed;
+                            f.heal += healed;
+                        }
+                        break;
+                    case EffectType.AddShield:
+                        if (onSelf) { self.shield += eff.magnitude; f.shield += eff.magnitude; }
+                        else if (onEnemy) { foe.shield += eff.magnitude; f.enemyNotes.Add($"+{eff.magnitude} SHIELD"); }
+                        break;
+                    case EffectType.ModifyAP:
+                        if (eff.magnitude != 0) f.selfNotes.Add($"{eff.magnitude:+#;-#} AP");
+                        break;
+                    case EffectType.ModifyDF:
+                        if (eff.magnitude != 0) f.selfNotes.Add($"{eff.magnitude:+#;-#} DF");
+                        break;
+                    case EffectType.DrawCards:
+                        if (eff.magnitude > 0) f.selfNotes.Add($"DRAW {eff.magnitude}");
+                        break;
+                    case EffectType.RecycleCards:
+                        if (eff.magnitude > 0) f.selfNotes.Add($"RECYCLE {eff.magnitude}");
+                        break;
+                    case EffectType.Move:
+                        if (square < 0) break;
+                        int landed = BattlefieldTerrain.MoveTarget(s => walls[s], square, eff.magnitude, out bool blocked);
+                        f.moveBlocked |= blocked;
+                        square = landed;
+                        break;
+                    case EffectType.ApplyStatus:
+                        if (eff.statusEffectData == null || !(onSelf || onEnemy)) break;
+                        notes.Add("+" + eff.statusEffectData.statusId.ToUpperInvariant());
+                        if (onSelf && eff.statusEffectData.behavior == StatusEffectBehavior.Dodge) self.dodge = f.givesDodge = true;
+                        break;
+                    case EffectType.EraseAllEffects:
+                        if (onSelf || onEnemy) notes.Add("CLEARS EFFECTS");
+                        break;
+                    case EffectType.RaiseTerrain:
+                        if (terrain == null || square < 0) break;
+                        int at = eff.terrainPlacement == TerrainPlacement.PreviousSquare ? startSquare : (square + 2) % 4;
+                        if (at == square || walls[at] || eff.magnitude <= 0) break;
+                        walls[at] = true;
+                        f.wallSquare = at;
+                        int standing = 0;
+                        foreach (bool wall in walls) if (wall) standing++;
+                        if (standing >= 2 && enemyStatus != null && eff.statusEffectData != null
+                            && eff.statusEffectData.behavior == StatusEffectBehavior.Caged)
+                        {
+                            for (int i = 0; i < walls.Length; i++) walls[i] = false;
+                            f.cageRounds = Mathf.Max(1, eff.durationRounds);
+                            f.enemyNotes.Add($"CAGED {f.cageRounds}R");
+                        }
+                        break;
+                    case EffectType.ExtendStatus:
+                    case EffectType.ConsumeStatus:
+                        if (eff.statusEffectData == null) break;
+                        var sm = onSelf ? casterStatus : enemyStatus;
+                        var status = sm != null ? sm.GetStatusByBehavior(eff.statusEffectData.behavior) : null;
+                        if (status == null) break;
+                        string what = eff.statusEffectData.behavior.ToString().ToUpperInvariant();
+                        if (eff.effectType == EffectType.ExtendStatus)
+                        {
+                            notes.Add($"{what} {Mathf.Max(status.remainingRounds, status.remainingRounds * Mathf.Max(1, eff.magnitude))}R");
+                            break;
+                        }
+                        notes.Add("ENDS " + what);
+                        int burst = status.remainingRounds * Mathf.Max(0, eff.magnitude);
+                        if (burst <= 0) break;
+                        if (onSelf)
+                        {
+                            self.Hit(burst, eff.damageType, out int lost, out _);
+                            f.selfHealthLoss += lost;
+                        }
+                        else f.HitEnemy(foe, burst, eff.damageType);
+                        break;
+                }
+            }
+
+            f.toSquare = square;
+            f.enemyDies = foe.exists && foe.health <= 0 && (f.enemyHealthLoss > 0);
+
+            // The enemy's telegraphed attack against where the player would then stand.
+            var controller = enemy != null ? enemy.GetComponent<EnemyController>() : null;
+            bool acts = controller != null && controller.IsAlive && !f.enemyDies
+                        && (enemyStatus == null || enemyStatus.CanAct());
+            if (acts && square >= 0)
+            {
+                bool struck = controller.GetAttackDirections().Contains(square);
+                f.tracked = !struck && controller.Tracking && (square - controller.directionIndex + 4) % 2 == 1;
+                f.attacked = struck || f.tracked;
+                if (f.attacked) self.Hit(controller.baseDamage, controller.damageType, out f.incoming, out _);
+            }
+            return f;
+        }
+
+        void HitEnemy(Body foe, int amount, DamageType type)
+        {
+            foe.Hit(amount, type, out int health, out int shield);
+            enemyHealthLoss += health;
+            enemyShieldLoss += shield;
+        }
+    }
+}

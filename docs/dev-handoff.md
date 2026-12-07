@@ -24,9 +24,8 @@
 
 ```
 主菜单 New Game（Continue 读取自动存档）
- ├─ Play Tutorial  → TutorialScene → 序章
- ├─ Prologue       → 序章 Steampunk City（线性：哥布林 → 精英 → Thanatos 剧情杀）
- └─ Skip Prologue  → 直接进入 Zeusonia
+ ├─ Prologue       → 序章 Steampunk City（线性：哥布林 → 精英 → Thanatos 剧情杀）；第一场战斗带教程（`TutorialBuilder` 运行时生成，可 Skip Tutorial）
+ └─ Skip Prologue  → 直接进入 Zeusonia，没有教程
 序章结束（必败于 Thanatos → Chronus 时间循环）
  → 第一关 Zeusonia（5 层分支地图，Boss 前汇入唯一商人，Boss 宙斯）
  → 宙斯的祝福（宙斯卡组觉醒 → 解锁 Divine Shift）
@@ -174,3 +173,14 @@
 3. 真人试玩第二关并调数值；然后把 `feat/level-2-atlantis` 合并到 `main`。
 4. 加自动化测试（`/test-setup`）：奖励、商人扣金币/Aether、地图连通性、Shift 加成、存档往返。
 5. game-brief build order 剩余项：Shift 顺序和卡组搭配加成（原 Shift 页已删除，需要重新决定放在哪里）、Divine Focus 回复规则、把 Chronus 加成表换成 GDD 的正式内容、正式音乐和美术。
+
+### 2026-12-06（未提交）
+
+- **新美术**：第 3、4 关的 9 个敌人换成 AI 生成的像素画（IMG.LY，以 Thanatos 为风格参考；`tools/content/fit_sprite.py` 抠绿底并对齐到 1024×1536 画布）。`gen_levels34.py` 的 `PAINTED` 名单保证这些图不会再被换色脚本覆盖。
+- **战斗背景**：Atlantis、Hephaestia、The Abyss 各有一张程序绘制的背景（`tools/content/backgrounds.py` → `Assets/Images/Backgrounds/`），通过 `MapData.battleBackground` 指定；Zeusonia 和序章沿用原来的城市背景图。地图界面不变。
+- **教程并入序章**：教程不再是独立场景，而是在序章第一场战斗上运行（`TutorialBuilder` 生成 10 个步骤交给 `TutorialManager`；等战斗的开场剧情结束后才出现；结束或跳过后战斗照常继续）。主菜单 New Game 只剩 Prologue / Skip Prologue。`TutorialScene` 已不再被加载，但场景文件还在。
+- 验证：scripted playtest 277/277；证据在 `production/qa/evidence/art-and-tutorial-2026-12-06/`。
+
+- 2026-12-06 晚（未提交）战场改版：圆形石台地面、敌人攻击直接画在战场上（FX/IntentMarkers.cs，右上角名称/意图已隐藏）、新墙体（FX/TerrainWalls.cs，MapData.terrainLook：珊瑚/玄武岩/骨栅栏）、底部金属控制台（BattleUISkin）。自动试玩 281/281（run35）。证据：production/qa/evidence/battlefield-pass-2026-12-06/。
+- 2026-12-07（未提交）卡牌悬停预览：鼠标停在手牌上时，战场上显示打出后的结果。`Cards/CardForecast.cs` 逐个效果推算（不改任何状态，规则与 `CardResolver` 一致，改 `CardResolver` 时要同步改它）；`FX/CardPlayPreview.cs` 负责显示（移动落点的半透明人影和路径、SAFE / HIT -N / TRACKED -N、敌人身上的伤害和 KILL、血条上将损失的一段、将升起的墙、NOT ENOUGH AP）。手牌的放大预览改为 1.3 倍（`CardHoverPreview.handScale`），不再挡住战场。自动试玩 290/290（run37），其中检查了预测与实际结算一致。证据：production/qa/evidence/card-preview-2026-12-07/。
+- 2026-12-07（未提交）战场左侧的文字日志默认隐藏（`BattlefieldStyle.showActionLog`，设为 true 可恢复）。自动试玩 299/299（run38）。
