@@ -385,14 +385,15 @@ namespace Aeternal.Cards
 
         static bool ConditionMet(EffectPayload eff, CardContext ctx)
         {
-            switch (eff.condition)
-            {
-                case EffectCondition.TerrainBehindEnemy:
-                    var terrain = BattlefieldTerrain.Current;
-                    return terrain != null && terrain.IsBlocked(SquareBehindEnemy(ctx));
-                default:
-                    return true;
-            }
+            if (eff.condition == EffectCondition.Always) return true;
+            var terrain = BattlefieldTerrain.Current;
+            var pc = ctx?.caster != null ? ctx.caster.GetComponent<PlayerPositioningComponent>() : null;
+            var enemy = ctx?.explicitTarget ?? ctx?.enemy;
+            var status = enemy != null ? enemy.GetComponent<Aeternal.Status.StatusManager>() : null;
+            var controller = enemy != null ? enemy.GetComponent<Aeternal.Enemies.EnemyController>() : null;
+            bool threatened = EffectConditions.Threatens(controller, status != null && !status.CanAct(), pc != null ? pc.facingIndex : -1);
+            return EffectConditions.Met(eff.condition, terrain != null && terrain.IsBlocked(SquareBehindEnemy(ctx)),
+                                        behavior => status != null && status.HasStatusBehavior(behavior), threatened);
         }
 
         /// <summary>

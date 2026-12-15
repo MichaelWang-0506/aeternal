@@ -14,11 +14,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Cards.CardData
   id: hemorrhage
   title: 
-  description: "Apply 3 Bleed for 3 rounds (3 damage at each round end)."
+  description: "Bleeding enemy: deal 5 damage. Then apply 3 Bleed for 3 rounds."
   artwork: {fileID: -5952828507731898142, guid: 7bc009693bec5c3b906322deee02dcc1, type: 3}
   costAP: 2
   rarity: 2
   effects:
+  - effectType: 0
+    magnitude: 5
+    durationRounds: 0
+    target: 1
+    damageType: 0
+    statusEffectData:
+      statusId: 
+      behavior: 0
+      behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 2
   - effectType: 8
     magnitude: 3
     durationRounds: 3

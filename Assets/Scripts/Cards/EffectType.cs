@@ -24,7 +24,13 @@ namespace Aeternal.Cards
     public enum EffectCondition
     {
         Always,
-        TerrainBehindEnemy   // terrain stands on the square across the enemy from the player
+        TerrainBehindEnemy,   // terrain stands on the square across the enemy from the player
+        EnemyBleeding,      // the enemy has Bleeding
+        EnemyStunned,       // the enemy is stunned (Blackout)
+        EnemyBurning,       // the enemy has Burn
+        EnemyCaged,         // the enemy is in a water cage
+        OnThreatenedSquare, // the caster stands where the enemy's telegraphed attack lands
+        OnSafeSquare        // the caster stands where it does not
     }
 
     /// <summary>Where a RaiseTerrain effect puts its terrain.</summary>
@@ -32,5 +38,38 @@ namespace Aeternal.Cards
     {
         BehindEnemy,     // the square across the enemy from the player
         PreviousSquare   // the square the player stood on when the card was played
+    }
+
+    /// <summary>
+    /// Whether an effect's condition holds. One rule for CardResolver (the real fight) and
+    /// CardForecast (the preview), so the two cannot drift apart.
+    /// </summary>
+    public static class EffectConditions
+    {
+        /// <param name="terrainBehindEnemy">Terrain stands across the enemy from the caster.</param>
+        /// <param name="enemyHas">Whether the enemy carries a status of that behaviour.</param>
+        /// <param name="threatened">The enemy's telegraphed attack lands on the caster's square.</param>
+        public static bool Met(EffectCondition condition, bool terrainBehindEnemy,
+                               System.Func<StatusEffectBehavior, bool> enemyHas, bool threatened)
+        {
+            switch (condition)
+            {
+                case EffectCondition.TerrainBehindEnemy: return terrainBehindEnemy;
+                case EffectCondition.EnemyBleeding: return enemyHas(StatusEffectBehavior.Bleeding);
+                case EffectCondition.EnemyStunned: return enemyHas(StatusEffectBehavior.Blackout);
+                case EffectCondition.EnemyBurning: return enemyHas(StatusEffectBehavior.Burn);
+                case EffectCondition.EnemyCaged: return enemyHas(StatusEffectBehavior.Caged);
+                case EffectCondition.OnThreatenedSquare: return threatened;
+                case EffectCondition.OnSafeSquare: return !threatened;
+                default: return true;
+            }
+        }
+
+        /// <summary>
+        /// The enemy's telegraphed attack covers the square: it is alive, not stunned, and aims
+        /// there. A tracking blow that would turn after the player does not count.
+        /// </summary>
+        public static bool Threatens(Aeternal.Enemies.EnemyController enemy, bool enemyStunned, int square) =>
+            enemy != null && enemy.IsAlive && !enemyStunned && square >= 0 && enemy.GetAttackDirections().Contains(square);
     }
 }

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Sword Swing
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Cards.CardData
   id: swordswing
-  description: 'Deal 3 damage, then move 1 space clockwise.'
+  description: "Deal 3 damage, +4 if Bleeding. Move clockwise once."
   artwork: {fileID: 7464635385722817273, guid: e92b24cd1e8253c4fa115f7dc0095e2a, type: 3}
   costAP: 2
   effects:
@@ -26,8 +26,11 @@ MonoBehaviour:
       statusId: 
       behavior: 0
       behaviorValue: 0
-  - effectType: 7
-    magnitude: 1
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 0
+  - effectType: 0
+    magnitude: 4
     durationRounds: 0
     target: 1
     damageType: 0
@@ -35,3 +38,18 @@ MonoBehaviour:
       statusId: 
       behavior: 0
       behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 2
+  - effectType: 7
+    magnitude: 1
+    durationRounds: 0
+    target: 0
+    damageType: 0
+    statusEffectData:
+      statusId: 
+      behavior: 0
+      behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 0

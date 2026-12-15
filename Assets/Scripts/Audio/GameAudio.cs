@@ -84,13 +84,27 @@ namespace Aeternal.Audio
                 source.volume = 0f;
                 musicSources[i] = source;
             }
-            // Render all music in the background now, so a scene change never waits for it.
-            foreach (MusicTrack track in System.Enum.GetValues(typeof(MusicTrack)))
-            {
-                if (track == MusicTrack.None) continue;
-                var t = track;
-                rendering[track] = Task.Run(() => ChipSynth.RenderMusic(t));
-            }
+            // The menu's music is rendered now; every other track when a scene first asks for it or
+            // is about to need it (Prepare), in the background.
+            Prepare(MusicTrack.Menu);
+        }
+
+        /// <summary>Starts rendering a track in the background unless it is rendered or rendering.</summary>
+        void Prepare(MusicTrack track)
+        {
+            if (track == MusicTrack.None || music.ContainsKey(track) || rendering.ContainsKey(track)) return;
+            rendering[track] = Task.Run(() => ChipSynth.RenderMusic(track));
+        }
+
+        /// <summary>The track the game wants to hear now (None: silence).</summary>
+        public static MusicTrack Wanted => instance != null ? instance.wantedTrack : MusicTrack.None;
+
+        MusicTrack sceneTrack = MusicTrack.None;
+
+        /// <summary>Back to the scene's own music, after a page that had its own (the merchant).</summary>
+        public static void RestoreSceneMusic()
+        {
+            if (instance != null) instance.wantedTrack = instance.sceneTrack;
         }
 
         void OnEnable()
@@ -110,11 +124,21 @@ namespace Aeternal.Audio
             Bind();
             var run = RunManager.Instance;
             bool inRun = run != null && run.HasActiveRun;
-            // A fight plays its region's battle theme; a boss has a theme of its own.
-            if (combat != null) wantedTrack = inRun && run.IsCurrentEncounterBoss ? MusicTrack.Boss
-                : inRun && run.CurrentMap != null ? run.CurrentMap.battleMusic : MusicTrack.Battle;
-            else if (scene.name.Contains("Map")) wantedTrack = MusicTrack.Map;
+            var map = inRun ? run.CurrentMap : null;
+            // Each region has its own road, battle and boss music (MapData).
+            if (combat != null) wantedTrack = map == null ? MusicTrack.Battle : run.IsCurrentEncounterBoss ? map.bossMusic : map.battleMusic;
+            else if (scene.name.Contains("Map")) wantedTrack = map != null ? map.mapMusic : MusicTrack.Map;
             else wantedTrack = MusicTrack.Menu;
+            sceneTrack = wantedTrack;
+            if (map != null)
+            {
+                // What this region can ask for next, so that entering a fight or the shop never waits.
+                Prepare(map.mapMusic);
+                Prepare(map.battleMusic);
+                Prepare(map.bossMusic);
+                Prepare(MusicTrack.Merchant);
+                Prepare(MusicTrack.Chronus);
+            }
         }
 
         void Update()
@@ -149,6 +173,7 @@ namespace Aeternal.Audio
         {
             if (wantedTrack != playingTrack)
             {
+                Prepare(wantedTrack);
                 var clip = wantedTrack == MusicTrack.None ? null : Clip(wantedTrack);
                 if (wantedTrack != MusicTrack.None && clip == null) { /* still rendering */ }
                 else
@@ -183,6 +208,7 @@ namespace Aeternal.Audio
             }
             clip = ChipSynth.ToClip("Music " + track, task.Result);
             music[track] = clip;
+            rendering.Remove(track);
             return clip;
         }
 

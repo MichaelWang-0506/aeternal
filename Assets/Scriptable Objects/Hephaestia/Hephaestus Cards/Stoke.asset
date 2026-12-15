@@ -14,11 +14,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Cards.CardData
   id: hephaestus_stoke
   title: 
-  description: "Draw 2 cards."
+  description: "Draw 1 card, +2 if the enemy is Burning."
   artwork: {fileID: 8399063547182681082, guid: a436853bc3a75cf08b301a6c7f7e387c, type: 3}
   costAP: 1
   rarity: 0
   effects:
+  - effectType: 5
+    magnitude: 1
+    durationRounds: 0
+    target: 0
+    damageType: 0
+    statusEffectData:
+      statusId: 
+      behavior: 0
+      behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 0
   - effectType: 5
     magnitude: 2
     durationRounds: 0
@@ -30,4 +42,4 @@ MonoBehaviour:
       behaviorValue: 0
       growthPerRound: 0
     terrainPlacement: 0
-    condition: 0
+    condition: 4

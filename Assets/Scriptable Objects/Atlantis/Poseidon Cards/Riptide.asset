@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Cards.CardData
   id: poseidon_riptide
   title: 
-  description: "Deal 3 water damage, then move counterclockwise once."
+  description: "Deal 3 water damage, +4 with terrain behind it. Move counterclockwise."
   artwork: {fileID: 7464635385722817273, guid: 95ce806695fb5b47b8e25d1e7fe2e9f2, type: 3}
   costAP: 1
   rarity: 0
@@ -31,6 +31,18 @@ MonoBehaviour:
       growthPerRound: 0
     terrainPlacement: 0
     condition: 0
+  - effectType: 0
+    magnitude: 4
+    durationRounds: 0
+    target: 1
+    damageType: 4
+    statusEffectData:
+      statusId: 
+      behavior: 0
+      behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 1
   - effectType: 7
     magnitude: -1
     durationRounds: 0

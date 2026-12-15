@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Cards.CardData
   id: hephaestus_lava_step
   title: 
-  description: "Move clockwise once. Apply 2 Burn for 3 rounds."
+  description: "Move clockwise once. Burning enemy: deal 4 fire damage."
   artwork: {fileID: -8753283788699527778, guid: 090c379f7cec5758825c0be96e3c8c9a, type: 3}
   costAP: 1
   rarity: 0
@@ -31,15 +31,15 @@ MonoBehaviour:
       growthPerRound: 0
     terrainPlacement: 0
     condition: 0
-  - effectType: 8
-    magnitude: 2
-    durationRounds: 3
+  - effectType: 0
+    magnitude: 4
+    durationRounds: 0
     target: 1
-    damageType: 0
+    damageType: 2
     statusEffectData:
-      statusId: Burn
-      behavior: 6
-      behaviorValue: 1
+      statusId: 
+      behavior: 0
+      behaviorValue: 0
       growthPerRound: 0
     terrainPlacement: 0
-    condition: 0
+    condition: 4

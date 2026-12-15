@@ -13,6 +13,9 @@ MonoBehaviour:
   m_Name: Zeusonia
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Encounters.MapData
   regionName: Zeusonia
+  mapMusic: 2
+  battleMusic: 10
+  bossMusic: 7
   startingDeck: {fileID: 11400000, guid: 21085a2bfd26475c801f12e228e9cb98, type: 2}
   shiftDecks: []
   encounters:

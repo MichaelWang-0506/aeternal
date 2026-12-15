@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Thunder Spear
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Cards.CardData
   id: zeus_spear
-  description: Deal 5 lightning damage, then move 1 space.
+  description: "Deal 5 lightning damage, +4 from a safe square. Move clockwise once."
   artwork: {fileID: 5402286756031623576, guid: 43f7bca4b5613194fb993b7d67e86b60, type: 3}
   costAP: 2
   rarity: 1
@@ -27,6 +27,21 @@ MonoBehaviour:
       statusId: 
       behavior: 0
       behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 0
+  - effectType: 0
+    magnitude: 4
+    durationRounds: 0
+    target: 1
+    damageType: 3
+    statusEffectData:
+      statusId: 
+      behavior: 0
+      behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 7
   - effectType: 7
     magnitude: 1
     durationRounds: 0
@@ -36,3 +51,6 @@ MonoBehaviour:
       statusId: 
       behavior: 0
       behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 0

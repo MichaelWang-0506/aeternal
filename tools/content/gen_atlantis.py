@@ -448,7 +448,7 @@ poseidon = encounter('Poseidon', 'poseidon', 90, 5, WATER, True, 'poseidon', [
 
 # ---- The region
 atlantis = asset(S + 'Atlantis.asset', 'MapData', 'Atlantis',
-    '  regionName: Atlantis\n  battleMusic: 4\n  shardName: Tide Pearl\n'
+    '  regionName: Atlantis\n  mapMusic: 11\n  battleMusic: 4\n  bossMusic: 15\n  shardName: Tide Pearl\n'
     '  backgroundTint: {r: 0.16, g: 0.34, b: 0.4, a: 1}\n  ambience: 1\n'
     f'  battleBackground: {background("atlantis")}\n'
     '  startingDeck: {fileID: 11400000, guid: 21085a2bfd26475c801f12e228e9cb98, type: 2}\n'

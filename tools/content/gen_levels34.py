@@ -211,7 +211,7 @@ hephaestus = encounter(H, 'Hephaestus', 'hephaestus', 130, 6, FIRE, True, hephae
         + tactics(sweep=0.5, reads=True, tracking=0.35, guard_at=0.25, guard=16, enrage_at=0.35, enrage=2))
 
 hephaestia = asset(H + 'Hephaestia.asset', 'MapData', 'Hephaestia',
-    '  regionName: Hephaestia\n  battleMusic: 5\n  shardName: Forge Ember\n'
+    '  regionName: Hephaestia\n  mapMusic: 12\n  battleMusic: 5\n  bossMusic: 16\n  shardName: Forge Ember\n'
     '  backgroundTint: {r: 0.5, g: 0.2, b: 0.13, a: 1}\n  ambience: 0\n'
     f'  battleBackground: {background("hephaestia")}\n'
     '  terrainColor: {r: 1, g: 0.45, b: 0.12, a: 1}\n  terrainLook: 1\n  terrainTipColor: {r: 1, g: 0.85, b: 0.35, a: 1}\n'
@@ -307,7 +307,7 @@ thanatos = encounter(B, 'Thanatos', 'thanatos_rematch', 170, 7, PHYSICAL, True, 
         + tactics(sweep=0.6, reads=True, tracking=0.4, guard_at=0.2, guard=18, enrage_at=0.35, enrage=3))
 
 abyss = asset(B + 'The Abyss.asset', 'MapData', 'The Abyss',
-    '  regionName: The Abyss\n  battleMusic: 6\n  shardName: Storm Shard\n'
+    '  regionName: The Abyss\n  mapMusic: 13\n  battleMusic: 6\n  bossMusic: 17\n  shardName: Storm Shard\n'
     '  backgroundTint: {r: 0.17, g: 0.12, b: 0.28, a: 1}\n  ambience: 0\n'
     f'  battleBackground: {background("abyss")}\n'
     '  terrainColor: {r: 0.86, g: 0.84, b: 0.78, a: 1}\n  terrainLook: 2\n  terrainTipColor: {r: 0.6, g: 0.55, b: 0.75, a: 1}\n'

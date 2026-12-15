@@ -14,16 +14,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Cards.CardData
   id: rivet_shot
   title: 
-  description: "Deal 5 damage."
+  description: "Deal 4 damage that ignores shield."
   artwork: {fileID: -8360918984153265580, guid: 1e80a67bfa0252e88f2b548c259bb9f0, type: 3}
   costAP: 1
   rarity: 0
   effects:
   - effectType: 0
-    magnitude: 5
+    magnitude: 4
     durationRounds: 0
     target: 1
-    damageType: 0
+    damageType: 1
     statusEffectData:
       statusId: 
       behavior: 0

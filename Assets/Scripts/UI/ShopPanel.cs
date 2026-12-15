@@ -54,6 +54,7 @@ namespace Aeternal.UI
             shop.run = run;
             shop.onDone = onDone;
             shop.Build();
+            Aeternal.Audio.GameAudio.SetMusic(Aeternal.Audio.MusicTrack.Merchant);
             UIIntro.Play((RectTransform)go.transform, rise: 0f);
         }
 
@@ -265,6 +266,7 @@ namespace Aeternal.UI
 
         void Leave()
         {
+            Aeternal.Audio.GameAudio.RestoreSceneMusic();
             Destroy(gameObject);
             onDone?.Invoke();
         }

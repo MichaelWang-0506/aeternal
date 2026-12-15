@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Teleport
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Cards.CardData
   id: zeus_teleport
-  description: Move 2 spaces (to the opposite side).
+  description: "Move to the other side. Gain 1 Divine Focus."
   artwork: {fileID: -8753283788699527778, guid: d729e7b732e53884f89e85e77bf27f78, type: 3}
   costAP: 1
   effects:
@@ -26,3 +26,18 @@ MonoBehaviour:
       statusId: 
       behavior: 0
       behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 0
+  - effectType: 4
+    magnitude: 1
+    durationRounds: 0
+    target: 0
+    damageType: 0
+    statusEffectData:
+      statusId: 
+      behavior: 0
+      behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 0

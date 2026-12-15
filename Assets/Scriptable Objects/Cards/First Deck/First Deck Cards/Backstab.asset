@@ -13,22 +13,11 @@ MonoBehaviour:
   m_Name: Backstab
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Cards.CardData
   id: backstab
-  description: 'Deal 1 damage
-
-    Move to the other side'
+  description: "Deal 2 damage, +5 if Stunned. Move to the other side."
   artwork: {fileID: -5614773417520641397, guid: e295b9bb9c9c83a43ba4532222793634, type: 3}
   costAP: 1
   effects:
   - effectType: 0
-    magnitude: 1
-    durationRounds: 0
-    target: 1
-    damageType: 0
-    statusEffectData:
-      statusId: 
-      behavior: 0
-      behaviorValue: 0
-  - effectType: 7
     magnitude: 2
     durationRounds: 0
     target: 1
@@ -37,3 +26,30 @@ MonoBehaviour:
       statusId: 
       behavior: 0
       behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 0
+  - effectType: 0
+    magnitude: 5
+    durationRounds: 0
+    target: 1
+    damageType: 0
+    statusEffectData:
+      statusId: 
+      behavior: 0
+      behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 3
+  - effectType: 7
+    magnitude: 2
+    durationRounds: 0
+    target: 0
+    damageType: 0
+    statusEffectData:
+      statusId: 
+      behavior: 0
+      behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 0

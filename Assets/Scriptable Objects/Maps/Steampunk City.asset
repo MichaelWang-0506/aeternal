@@ -13,6 +13,9 @@ MonoBehaviour:
   m_Name: Steampunk City
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Encounters.MapData
   regionName: Steampunk City
+  mapMusic: 9
+  battleMusic: 9
+  bossMusic: 17
   startingDeck: {fileID: 11400000, guid: 6b0cb8f8f4a832b479e009a53aedbac4, type: 2}
   shiftDecks:
   - {fileID: 11400000, guid: fea607aaf5a5445a2ab9dd422e3bd384, type: 2}

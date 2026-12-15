@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Thunder's Rage
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Cards.CardData
   id: zeus_rage
-  description: Deal 9 lightning damage.
+  description: "Deal 9 lightning damage, +6 on a threatened square."
   artwork: {fileID: 7174134151711129313, guid: 777a29a097a86934eb81b9036f867606, type: 3}
   costAP: 3
   rarity: 2
@@ -27,3 +27,18 @@ MonoBehaviour:
       statusId: 
       behavior: 0
       behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 0
+  - effectType: 0
+    magnitude: 6
+    durationRounds: 0
+    target: 1
+    damageType: 3
+    statusEffectData:
+      statusId: 
+      behavior: 0
+      behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 6

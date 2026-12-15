@@ -134,10 +134,20 @@ namespace Aeternal.Cards
             bool cannotDie = EncounterStoryDirector.IsScriptedDeathFight;
             f.inevitable = EncounterStoryDirector.DeathBlowArmed;
 
+            // Statuses this card has put on the enemy so far: a later effect's condition sees them.
+            var applied = new HashSet<StatusEffectBehavior>();
+            var threat = enemy != null ? enemy.GetComponent<EnemyController>() : null;
+            bool EnemyHas(StatusEffectBehavior behavior) =>
+                applied.Contains(behavior) || (enemyStatus != null && enemyStatus.HasStatusBehavior(behavior));
+
+            // Summed over the card, so a bonus effect reads as one total ("+3 DF", not "+1 DF, +2 DF").
+            int ap = 0, df = 0, draw = 0;
+
             foreach (var eff in effects)
             {
                 if (eff == null) continue;
-                if (eff.condition == EffectCondition.TerrainBehindEnemy && (square < 0 || !walls[(square + 2) % 4])) continue;
+                if (!EffectConditions.Met(eff.condition, square >= 0 && walls[(square + 2) % 4], EnemyHas,
+                                          EffectConditions.Threatens(threat, EnemyHas(StatusEffectBehavior.Blackout), square))) continue;
                 bool onSelf = eff.target == EffectTarget.Self;
                 bool onEnemy = eff.target == EffectTarget.Enemy;
                 var notes = onSelf ? f.selfNotes : f.enemyNotes;
@@ -164,13 +174,13 @@ namespace Aeternal.Cards
                         else if (onEnemy) { foe.shield += eff.magnitude; f.enemyNotes.Add($"+{eff.magnitude} SHIELD"); }
                         break;
                     case EffectType.ModifyAP:
-                        if (eff.magnitude != 0) f.selfNotes.Add($"{eff.magnitude:+#;-#} AP");
+                        ap += eff.magnitude;
                         break;
                     case EffectType.ModifyDF:
-                        if (eff.magnitude != 0) f.selfNotes.Add($"{eff.magnitude:+#;-#} DF");
+                        df += eff.magnitude;
                         break;
                     case EffectType.DrawCards:
-                        if (eff.magnitude > 0) f.selfNotes.Add($"DRAW {eff.magnitude}");
+                        draw += Mathf.Max(0, eff.magnitude);
                         break;
                     case EffectType.RecycleCards:
                         if (eff.magnitude > 0) f.selfNotes.Add($"RECYCLE {eff.magnitude}");
@@ -191,6 +201,7 @@ namespace Aeternal.Cards
                             break;
                         }
                         notes.Add("+" + eff.statusEffectData.statusId.ToUpperInvariant());
+                        if (onEnemy) applied.Add(eff.statusEffectData.behavior);
                         if (onSelf && eff.statusEffectData.behavior == StatusEffectBehavior.Dodge) self.dodge = f.givesDodge = true;
                         break;
                     case EffectType.EraseAllEffects:
@@ -225,6 +236,7 @@ namespace Aeternal.Cards
                             break;
                         }
                         notes.Add("ENDS " + what);
+                        if (onEnemy) applied.Remove(eff.statusEffectData.behavior);
                         int burst = status.remainingRounds * Mathf.Max(0, eff.magnitude);
                         if (burst <= 0) break;
                         if (onSelf)
@@ -236,6 +248,10 @@ namespace Aeternal.Cards
                         break;
                 }
             }
+
+            if (ap != 0) f.selfNotes.Add($"{ap:+#;-#} AP");
+            if (df != 0) f.selfNotes.Add($"{df:+#;-#} DF");
+            if (draw > 0) f.selfNotes.Add($"DRAW {draw}");
 
             f.toSquare = square;
             if (cannotDie && foe.exists && foe.health <= 0)

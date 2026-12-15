@@ -14,11 +14,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Cards.CardData
   id: zeus_overload
   title: 
-  description: "Gain 2 Action Points. Take 3 lightning damage."
+  description: "Gain 1 Action Point, +2 on a threatened square."
   artwork: {fileID: 7174134151711129313, guid: 902bb602852651188c97cbeb086ae7b5, type: 3}
   costAP: 0
   rarity: 1
   effects:
+  - effectType: 3
+    magnitude: 1
+    durationRounds: 0
+    target: 0
+    damageType: 0
+    statusEffectData:
+      statusId: 
+      behavior: 0
+      behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 0
   - effectType: 3
     magnitude: 2
     durationRounds: 0
@@ -30,16 +42,4 @@ MonoBehaviour:
       behaviorValue: 0
       growthPerRound: 0
     terrainPlacement: 0
-    condition: 0
-  - effectType: 0
-    magnitude: 3
-    durationRounds: 0
-    target: 0
-    damageType: 3
-    statusEffectData:
-      statusId: 
-      behavior: 0
-      behaviorValue: 0
-      growthPerRound: 0
-    terrainPlacement: 0
-    condition: 0
+    condition: 6

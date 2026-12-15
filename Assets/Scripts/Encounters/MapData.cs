@@ -100,8 +100,12 @@ namespace Aeternal.Encounters
         public Color backgroundTint = new Color(0f, 0f, 0f, 0f);
         [Tooltip("Backdrop of this region's fights, shown untinted. Empty: the style's backdrop, tinted with Background Tint.")]
         public Sprite battleBackground;
-        [Tooltip("Music of this region's fights (bosses play the Boss track).")]
+        [Tooltip("Music on this region's map.")]
+        public Aeternal.Audio.MusicTrack mapMusic = Aeternal.Audio.MusicTrack.Map;
+        [Tooltip("Music of this region's fights.")]
         public Aeternal.Audio.MusicTrack battleMusic = Aeternal.Audio.MusicTrack.Battle;
+        [Tooltip("Music of this region's boss fight.")]
+        public Aeternal.Audio.MusicTrack bossMusic = Aeternal.Audio.MusicTrack.Boss;
         [Tooltip("Moving backdrop: smoke and embers over a city, or haze and bubbles under the sea.")]
         public RegionAmbience ambience = RegionAmbience.City;
         [Tooltip("Colour of the terrain enemies and cards raise here (coral, magma, bone). Alpha 0: the style's own.")]

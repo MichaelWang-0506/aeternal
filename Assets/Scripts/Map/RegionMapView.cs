@@ -342,7 +342,10 @@ namespace Aeternal.Map
             if (infoPanel != null) infoPanel.gameObject.SetActive(false);
         }
 
-        /// <summary>The route information of a node: who waits there and what it pays, or what the stop gives.</summary>
+        /// <summary>
+        /// The route information of a node: who waits there and what it pays, or what the stop
+        /// gives. How an enemy fights is not told here: that is learned in the fight.
+        /// </summary>
         public string NodeInfo(RunMapNode node)
         {
             var map = run.CurrentMap;
@@ -359,7 +362,6 @@ namespace Aeternal.Map
                     string kind = node.type == MapNodeType.Boss ? "BOSS" : node.type == MapNodeType.Elite ? "ELITE" : "ENEMY";
                     var lines = new List<string> { Title(enemy.displayName) + $"  <size=75%>{kind}</size>" };
                     if (enemy.stats != null) lines.Add($"Health {enemy.stats.maxHealth}  ·  Hits for {enemy.baseDamage}");
-                    lines.AddRange(Traits(enemy).Select(t => $"<color=#FFB38A>- {t}</color>"));
                     if (node.type == MapNodeType.Boss)
                         lines.Add(map.blessingDeck != null ? $"Reward: the {map.blessingDeck.deckId} deck awakens" : "Reward: the way onward");
                     else
@@ -382,25 +384,6 @@ namespace Aeternal.Map
                     return "";
             }
         }
-
-        /// <summary>What sets an enemy apart, in a few words each: what the player has to plan for.</summary>
-        static IEnumerable<string> Traits(Aeternal.Encounters.EncounterData enemy)
-        {
-            if (enemy.weakTo != Aeternal.Cards.DamageType.None && enemy.weaknessMultiplier > 1f)
-                yield return $"<color=#FFEB66>Weak to {enemy.weakTo}: x{enemy.weaknessMultiplier:0.#} damage</color>";
-            if (enemy.canAOE) yield return "Strikes several squares at once";
-            if (enemy.chargedAttackEvery > 0) yield return $"{Words(enemy.chargedAttackName)} every {enemy.chargedAttackEvery} rounds: one safe square";
-            if (enemy.terrainEvery > 0) yield return $"Raises a {Words(enemy.terrainName)} every {enemy.terrainEvery} rounds";
-            if (enemy.corrosiveAttackEvery > 0) yield return $"{Words(enemy.corrosiveAttackName)}: a hit costs you AP";
-            if (enemy.burnOnHit > 0) yield return $"Hits set you on fire ({enemy.burnOnHit} Burn)";
-            if (enemy.trackingChance > 0f) yield return "Some blows follow you one square";
-            if (enemy.guardShield > 0) yield return "Shields itself after a heavy round";
-            if (enemy.enrageDamageBonus > 0) yield return "Hits harder when wounded";
-        }
-
-        /// <summary>"CORAL WALL" as "Coral Wall".</summary>
-        static string Words(string shout) =>
-            System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase((shout ?? "").ToLowerInvariant());
 
         static Color NodeColor(MapNodeType type)
         {

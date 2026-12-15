@@ -193,7 +193,14 @@ namespace Aeternal.DevTools
             Check(SaveMigration.Migrate(oldFolder, newFolder) == 0, "a second migration copies nothing");
             Directory.Delete(oldFolder, true);
             Directory.Delete(newFolder, true);
-            Check(run.CurrentMap.battleMusic == Aeternal.Audio.MusicTrack.Battle, "Zeusonia plays the first battle theme");
+            Check(run.CurrentMap.battleMusic == Aeternal.Audio.MusicTrack.BattleZeusonia && Aeternal.Audio.GameAudio.Wanted == Aeternal.Audio.MusicTrack.Map,
+                  $"Zeusonia has its own battle theme, and its map plays the road theme ({Aeternal.Audio.GameAudio.Wanted})");
+            var tracks = ((Aeternal.Audio.MusicTrack[])Enum.GetValues(typeof(Aeternal.Audio.MusicTrack))).Where(t => t != Aeternal.Audio.MusicTrack.None).ToList();
+            var rendered = tracks.Select(t => Aeternal.Audio.ChipSynth.RenderMusic(t)).ToList();
+            // Two tracks are the same if their first second of samples matches.
+            string Print(float[] samples) => string.Join(",", samples.Skip(2000).Take(Aeternal.Audio.ChipSynth.SampleRate).Where((_, i) => i % 400 == 0).Select(v => v.ToString("0.000")));
+            Check(rendered.All(r => r.Length > Aeternal.Audio.ChipSynth.SampleRate * 8 && r.Any(v => Mathf.Abs(v) > 0.05f))
+                  && rendered.Select(Print).Distinct().Count() == tracks.Count, $"all {tracks.Count} music tracks render, and no two are the same");
 
             // Settings: shake and flash levels cycle and scale the effects.
             int shake = GameSettings.ShakeLevel;
@@ -223,7 +230,8 @@ namespace Aeternal.DevTools
             yield return Shot("atlantis-narration");
             yield return Until(() => MapView() != null && !MapView().Busy, 60f, "Atlantis opening narration finishes");
             Check(run.UnlockedDecks.Any(d => d.deckId == "Zeus"), "the Zeus deck is awakened in Atlantis");
-            Check(run.CurrentMap.battleMusic == Aeternal.Audio.MusicTrack.BattleAtlantis, $"Atlantis has its own battle theme ({run.CurrentMap.battleMusic})");
+            Check(run.CurrentMap.battleMusic == Aeternal.Audio.MusicTrack.BattleAtlantis && Aeternal.Audio.GameAudio.Wanted == Aeternal.Audio.MusicTrack.MapAtlantis,
+                  $"Atlantis has its own battle and map themes ({run.CurrentMap.battleMusic}, playing {Aeternal.Audio.GameAudio.Wanted})");
             Check(run.RunDeck.Count > 0, $"the deck carries over into Atlantis ({run.RunDeck.Count} cards)");
             Note($"Region {run.CurrentMap.regionName}: {State(run)}, Zeus deck {run.CardsIn(run.UnlockedDecks.First()).Count} cards");
             yield return Wait(0.5f);
@@ -482,6 +490,8 @@ namespace Aeternal.DevTools
             yield return Wait(9f); // intro dialogue, auto-advanced
             Check(combat.enemy != null && combat.enemy.name == boss, $"the boss is {boss} (got {combat.enemy?.name})");
             Check(!string.IsNullOrEmpty(run.CurrentEncounter.bossTitle), $"{boss} has an entrance title ('{run.CurrentEncounter.bossTitle}')");
+            Check(Aeternal.Audio.GameAudio.Wanted == run.CurrentMap.bossMusic && run.CurrentMap.bossMusic != run.CurrentMap.battleMusic,
+                  $"{boss}'s fight plays the region's boss theme ({Aeternal.Audio.GameAudio.Wanted})");
             yield return Shot($"fight-{boss.ToLowerInvariant()}");
 
             var encounter = run.CurrentEncounter;
@@ -1219,7 +1229,7 @@ namespace Aeternal.DevTools
             Check(enemyHealth.getHealth == hp - 3 && Burn() != null && Burn().stacks == 2 && Burn().remainingRounds == 3,
                   $"Fireball: 3 damage and 2 Burn for 3 rounds (Burn {Burn()?.stacks}, {Burn()?.remainingRounds} rounds)");
             Play("Ignite");
-            Check(Burn() != null && Burn().stacks == 5, $"Ignite adds 3 Burn to the 2 ({Burn()?.stacks})");
+            Check(Burn() != null && Burn().stacks == 4, $"Ignite adds 2 Burn to the 2 ({Burn()?.stacks})");
             yield return Wait(0.6f);
             yield return Shot("burn-on-enemy");
 
@@ -1232,20 +1242,38 @@ namespace Aeternal.DevTools
             Play("Bellows");
             Check(Burn() != null && Burn().remainingRounds == 6, $"Bellows doubles the rounds of Burn ({Burn()?.remainingRounds})");
 
+            // Cards that are better against a Burning enemy (2 Burn on it now).
+            enemyHealth.SetCurrentHealth(enemyHealth.GetMaxHealth());
+            hp = enemyHealth.getHealth;
             int at = pos.facingIndex;
             Play("Lava Step");
-            Check(pos.facingIndex == (at + 1) % 4 && Burn().stacks == 5, "Lava Step moves you clockwise and adds 2 Burn");
+            Check(pos.facingIndex == (at + 1) % 4 && enemyHealth.getHealth == hp - 4, $"Lava Step moves you clockwise and burns a Burning enemy for 4 ({hp - enemyHealth.getHealth})");
+            Play("Forge Hammer");
+            Check(enemyHealth.getHealth == hp - 15, $"Forge Hammer: 6 damage and 5 more to a Burning enemy ({hp - enemyHealth.getHealth})");
+            var focus = combat.playerResources;
+            focus.TryConsumeDF(2);
+            int df = focus.currentDF;
+            Play("Kindle");
+            Check(focus.currentDF == df + 2, $"Kindle restores 2 Divine Focus against a Burning enemy ({df} -> {focus.currentDF})");
+            int handBefore = combat.deckManager.hand.Count;
+            Play("Stoke");
+            Check(combat.deckManager.hand.Count == handBefore + 3, $"Stoke draws 3 against a Burning enemy ({combat.deckManager.hand.Count - handBefore})");
 
             enemyHealth.SetCurrentHealth(enemyHealth.GetMaxHealth());
             hp = enemyHealth.getHealth;
             combat.playerHealth.Heal(99);
             yield return EndTurn(combat);
-            Check(enemyHealth.getHealth == hp - 5, $"5 Burn deals 5 fire damage at round end ({hp - enemyHealth.getHealth})");
+            Check(enemyHealth.getHealth == hp - 2, $"2 Burn deals 2 fire damage at round end ({hp - enemyHealth.getHealth})");
             enemyStatus.RemoveAllStatuses();
 
-            var focus = combat.playerResources;
+            // The same cards against an enemy that is not Burning.
+            enemyHealth.SetCurrentHealth(enemyHealth.GetMaxHealth());
+            hp = enemyHealth.getHealth;
+            Play("Lava Step");
+            Play("Forge Hammer");
+            Check(enemyHealth.getHealth == hp - 6, $"without Burn, Lava Step deals nothing and Forge Hammer 6 ({hp - enemyHealth.getHealth})");
             if (focus.currentDF >= focus.maxDF) focus.TryConsumeDF(1);
-            int df = focus.currentDF;
+            df = focus.currentDF;
             Play("Kindle");
             Check(focus.currentDF == df + 1, $"Kindle restores 1 Divine Focus ({df} -> {focus.currentDF})");
         }
@@ -1286,17 +1314,33 @@ namespace Aeternal.DevTools
             Fresh();
             int hp = enemyHealth.getHealth;
             Play("Rivet Shot");
-            Check(enemyHealth.getHealth == hp - 5, "Rivet Shot: 5 damage");
+            Check(enemyHealth.getHealth == hp - 4, "Rivet Shot: 4 damage");
             int at;
+            // Where the player stands against the telegraphed attack decides several Zeus cards.
+            bool Stand(bool threatened)
+            {
+                var aimed = enemy.GetAttackDirections();
+                for (int square = 0; square < 4; square++)
+                {
+                    if (aimed.Contains(square) != threatened) continue;
+                    pos.SetFacingIndex(square);
+                    return true;
+                }
+                return false;
+            }
             player.SetCurrentHealth(player.GetMaxHealth() - 6);
+            int shieldBefore = player.GetTotalShield();
             Play("Field Repair");
-            Check(player.getHealth == player.GetMaxHealth() - 2, "Field Repair restores 4 health");
+            Check(player.getHealth == player.GetMaxHealth() - 3 && player.GetTotalShield() == shieldBefore + 3, "Field Repair restores 3 health and gives 3 shield");
             int held = combat.deckManager.hand.Count;
             Play("Pressure Valve");
             Check(combat.deckManager.hand.Count == held + 1, "Pressure Valve draws a card");
             Play("Hemorrhage");
             var bleed = enemyStatus.GetStatusByBehavior(StatusEffectBehavior.Bleeding);
-            Check(bleed != null && bleed.stacks == 3 && bleed.remainingRounds == 3, $"Hemorrhage: 3 Bleed for 3 rounds ({bleed?.stacks}, {bleed?.remainingRounds})");
+            Check(bleed != null && bleed.stacks == 3 && bleed.remainingRounds == 3 && enemyHealth.getHealth == hp - 4,
+                  $"Hemorrhage: 3 Bleed for 3 rounds, no damage to an enemy that was not Bleeding ({bleed?.stacks}, {bleed?.remainingRounds})");
+            Play("Hemorrhage");
+            Check(enemyHealth.getHealth == hp - 9, $"Hemorrhage deals 5 to an enemy already Bleeding ({hp - enemyHealth.getHealth})");
 
             // Zeus
             Fresh();
@@ -1306,16 +1350,29 @@ namespace Aeternal.DevTools
             at = pos.facingIndex;
             Play("Storm Step");
             Check(pos.facingIndex == (at + 3) % 4 && enemyHealth.getHealth == hp - 11, "Storm Step: a step counterclockwise and 3 damage");
-            if (focus.currentDF >= focus.maxDF) focus.TryConsumeDF(1);
-            int df = focus.currentDF;
-            Play("Static Charge");
-            Check(focus.currentDF == df + 1, "Static Charge restores 1 Divine Focus");
-            focus.TryConsumeAP(3);
-            int ap = focus.currentAP, health = player.getHealth;
-            Play("Overload");
-            Check(focus.currentAP == ap + 2 && player.getHealth == health - 3, "Overload: +2 AP for 3 health");
-            Play("Eye of the Storm");
+            focus.TryConsumeDF(focus.currentDF);
+            focus.TryConsumeAP(focus.currentAP);
+            hp = enemyHealth.getHealth;
+            if (Stand(false))
+            {
+                Play("Static Charge");
+                Play("Overload");
+                Play("Eye of the Storm");
+                Check(focus.currentDF == 1 && focus.currentAP == 1 && enemyHealth.getHealth == hp,
+                      $"on a safe square: Static Charge +1 Divine Focus, Overload +1 AP, Eye of the Storm no damage (DF {focus.currentDF}, AP {focus.currentAP})");
+            }
             Check(player.GetComponent<Aeternal.Status.StatusManager>().HasStatusBehavior(StatusEffectBehavior.Dodge), "Eye of the Storm gives Dodge");
+            focus.TryConsumeDF(focus.currentDF);
+            focus.TryConsumeAP(focus.currentAP);
+            Check(Stand(true), "the enemy's attack threatens a square");
+            var storm = cards.FirstOrDefault(c => c.DisplayName == "Eye of the Storm");
+            var stormForecast = CardForecast.For(storm, player.gameObject, enemy.gameObject, combat.Terrain);
+            Play("Static Charge");
+            Play("Overload");
+            Play("Eye of the Storm");
+            Check(focus.currentDF == 3 && focus.currentAP == 3 && enemyHealth.getHealth == hp - 6,
+                  $"on a threatened square: Static Charge +3 Divine Focus, Overload +3 AP, Eye of the Storm 6 damage (DF {focus.currentDF}, AP {focus.currentAP}, {hp - enemyHealth.getHealth})");
+            Check(stormForecast.enemyHealthLoss == 6 && stormForecast.givesDodge, $"the forecast of Eye of the Storm on a threatened square shows the 6 damage ({stormForecast.enemyHealthLoss})");
             player.GetComponent<Aeternal.Status.StatusManager>().RemoveAllStatuses();
 
             // Poseidon
@@ -1323,7 +1380,7 @@ namespace Aeternal.DevTools
             hp = enemyHealth.getHealth;
             Play("Tidal Surge");
             Play("Riptide");
-            Check(enemyHealth.getHealth == hp - 12, "Tidal Surge and Riptide: 9 and 3 damage");
+            Check(enemyHealth.getHealth == hp - 9, "Tidal Surge and Riptide, no cage and no terrain: 6 and 3 damage");
             Play("Coral Bloom");
             Check(combat.Terrain.IsBlocked((pos.facingIndex + 2) % 4), "Coral Bloom raises terrain behind the enemy");
             combat.Terrain.ClearAll();
@@ -1584,6 +1641,7 @@ namespace Aeternal.DevTools
         {
             ShopPanel shop = null;
             yield return Until(() => (shop = FindFirstObjectByType<ShopPanel>()) != null, 10f, "merchant opens");
+            Check(Aeternal.Audio.GameAudio.Wanted == Aeternal.Audio.MusicTrack.Merchant, $"the merchant has a theme of its own ({Aeternal.Audio.GameAudio.Wanted})");
             if (shop == null) yield break;
             yield return Wait(0.8f);
             yield return Shot("merchant");

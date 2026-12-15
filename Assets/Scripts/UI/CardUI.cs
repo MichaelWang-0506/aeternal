@@ -94,7 +94,7 @@ namespace Aeternal.UI
                 if (badge != null && badge != transform) PlaceTopLeft(badge, new Vector2(5f, -7f), new Vector2(46f, 46f));
                 Letter(costText, InkColor, TMPro.FontStyles.Bold, 14f, 26f);
             }
-            if (descriptionText != null) Letter(descriptionText, InkColor, TMPro.FontStyles.Normal, 14f, 22f);
+            if (descriptionText != null) Letter(descriptionText, InkColor, TMPro.FontStyles.Normal, 12f, 22f);
         }
 
         static void PlaceTopLeft(RectTransform rect, Vector2 position, Vector2 size)
