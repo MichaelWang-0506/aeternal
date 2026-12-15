@@ -522,47 +522,81 @@ namespace Aeternal.DevTools
         static RegionMapView MapView() => FindFirstObjectByType<RegionMapView>();
 
         /// <summary>
-        /// New Game at the prologue: its first fight is the guided one. Waits out the story intro,
-        /// checks the first step and that Guard (which the tutorial doesn't teach) is locked,
-        /// steps to the card step, plays a held card, skips the rest and checks the fight is
-        /// handed back; then returns to the New Game choices.
+        /// New Game at the prologue: its first fight is the guided one (UI/GuidedFight). Waits out the
+        /// story intro, then plays the lesson: other cards and End Turn are held, the guide card
+        /// previews a safe landing and resolves at once, the enemy misses, Chronus speaks, the
+        /// second turn is free; skips there and checks the fight is handed back; then the prologue's
+        /// Thanatos (DeathsReach) and back to the New Game choices.
         /// </summary>
         IEnumerator Tutorial()
         {
             Check(Click("Prologue"), "click Prologue");
             autoAdvance = true;
-            yield return Until(() => FindFirstObjectByType<TutorialManager>() != null
-                && FindFirstObjectByType<GuardButton>() != null, 30f, "the prologue's first fight loads with the tutorial");
+            GuidedFight guide = null;
+            yield return Until(() => (guide = FindFirstObjectByType<GuidedFight>()) != null
+                && FindFirstObjectByType<GuardButton>() != null, 30f, "the prologue's first fight loads with the guided fight");
             var run = RunManager.Instance;
             Check(SceneManager.GetActiveScene().name == run.combatSceneName && run.HasActiveRun && run.ClearedCount == 0,
-                  $"the tutorial runs in the prologue's own first fight ({SceneManager.GetActiveScene().name}, {run.CurrentEncounter?.displayName})");
-            yield return Until(() => GameObject.Find("1-Welcome") != null, 90f, "after the fight's story intro, the tutorial's first step shows");
+                  $"the guide runs in the prologue's own first fight ({SceneManager.GetActiveScene().name}, {run.CurrentEncounter?.displayName})");
+            yield return Until(() => guide.CurrentStage == GuidedFight.Stage.Escape, 90f, "after the fight's story intro, the escape step shows");
             yield return Wait(1f);
+            var combat = FindFirstObjectByType<CombatManager>();
+            var hand = combat.deckManager.hand;
+            var pos = combat.playerHealth.GetComponent<Aeternal.Player.PlayerPositioningComponent>();
+            int from = pos.facingIndex, health = combat.playerHealth.getHealth;
+            bool Moves(CardData c) => c.effects.Any(e => e != null && e.effectType == EffectType.Move);
+            Check(guide.GuideCard != null && hand.Contains(guide.GuideCard), $"guided fight: the opening hand holds the guide card ({guide.GuideCard?.name})");
+            var aim = combat.enemy.GetAttackDirections();
+            Check(aim.Count == 1 && aim[0] == from, $"guided fight: the enemy aims at the player's square alone (square {from}; aimed at {string.Join(",", aim)})");
             yield return Shot("tutorial-first-step");
             var guard = FindFirstObjectByType<GuardButton>();
-            var combat = FindFirstObjectByType<CombatManager>();
-            Check(guard != null && !guard.GetComponent<Button>().interactable, "tutorial: the Guard button is greyed out");
-            Check(combat != null && !combat.CanGuard && !combat.Guard(), "tutorial: Guard can't be used (button or X)");
+            Check(guard != null && !guard.GetComponent<Button>().interactable, "guided fight: the Guard button is greyed out during the escape step");
+            Check(!combat.CanGuard && !combat.Guard(), "guided fight: Guard can't be used during the escape step (button or X)");
 
-            Check(Click("Next >"), "tutorial: Next");
+            int inHand = hand.Count;
+            HandCards().First(c => c.card != guide.GuideCard).OnClickPlayCard();
+            Click("End Turn");
             yield return Wait(0.5f);
-            yield return Shot("tutorial-battlefield-step");
-            for (int i = 0; i < 3; i++) { Click("Next >"); yield return Wait(0.4f); }
-            Check(GameObject.Find("5-Card Area") != null, "tutorial: the fifth step asks for a card to be played");
-            int inHand = combat.deckManager.hand.Count;
-            HandCards().OrderBy(c => c.card.costAP).First().OnClickPlayCard();
+            Check(hand.Count == inHand && combat.turnManager.currentState == TurnState.PlayerPhase && guide.CurrentStage == GuidedFight.Stage.Escape,
+                  "guided fight: any other card and End Turn are held back until the escape is made");
+            yield return Shot("tutorial-held-back");
+
+            var guideUI = HandCards().First(c => c.card == guide.GuideCard);
+            guideUI.OnPointerEnter(null);
             yield return Wait(0.6f);
-            Check(combat.deckManager.hand.Count == inHand, "tutorial: the chosen card is held, not played yet");
-            yield return Shot("tutorial-card-held");
-            Check(Click("Next >"), "tutorial: Next plays the held card");
-            yield return Until(() => combat.deckManager.hand.Count == inHand - 1 && GameObject.Find("6-Discard Pile") != null, 10f,
-                               "tutorial: the card is played, then the discard pile step shows");
-            yield return Shot("tutorial-discard-step");
+            var seen = CardPlayPreview.Current;
+            Check(seen != null && seen.Moves && !seen.attacked && seen.enemyHealthLoss > 0 && guide.PromptText.Contains("Green means safe"),
+                  $"guided fight: hovering the guide card previews a safe landing and the hit (to square {seen?.toSquare}, attacked {seen?.attacked}, -{seen?.enemyHealthLoss})");
+            yield return Shot("tutorial-preview");
+            guideUI.OnClickPlayCard();
+            yield return Until(() => guide.CurrentStage == GuidedFight.Stage.EndTurn && hand.Count == inHand - 1 && pos.facingIndex != from, 5f,
+                               "guided fight: the guide card resolves at once (no Next click) and the player has moved");
+            if (guideUI != null) guideUI.OnPointerExit(null);
+            yield return Wait(0.8f);
+            yield return Shot("tutorial-end-turn-step");
+            var mover = HandCards().FirstOrDefault(c => Moves(c.card) && c.card.costAP <= combat.playerResources.currentAP);
+            if (mover != null)
+            {
+                int before = hand.Count;
+                mover.OnClickPlayCard();
+                yield return Wait(0.4f);
+                Check(hand.Count == before, $"guided fight: movement cards ({mover.card.name}) are held on the safe square");
+            }
+
+            Check(Click("End Turn"), "guided fight: End Turn");
+            yield return Until(() => guide.PromptText.Contains("already seen"), 10f, "guided fight: after the enemy's strike, Chronus's line shows");
+            Check(combat.playerHealth.getHealth == health, $"guided fight: the enemy's blow misses ({combat.playerHealth.getHealth} of {health} HP)");
+            yield return Shot("tutorial-chronus-line");
+            yield return Until(() => guide.CurrentStage == GuidedFight.Stage.Free, 15f, "guided fight: the second turn is the player's own");
+            yield return Wait(0.5f);
+            Check(hand.Any(Moves) && combat.CanGuard, "guided fight: the second turn has a movement card in hand and Guard unlocked");
+            yield return Shot("tutorial-free-turn");
 
             Check(Click("Skip Tutorial"), "click Skip Tutorial");
             yield return Wait(0.5f);
-            Check(GameObject.Find("6-Discard Pile") == null && CardUI.PlayInterceptor == null && combat.CanGuard && !combat.IsGameOver,
-                  "skipping the tutorial hands the fight back: no slide, cards and Guard unlocked, the fight goes on");
+            Check(FindFirstObjectByType<GuidedFight>() == null && CardUI.PlayInterceptor == null && EndTurnButton.EndTurnInterceptor == null
+                  && combat.CanGuard && !combat.IsGameOver,
+                  "skipping the tutorial hands the fight back: no prompt, cards, End Turn and Guard unlocked, the fight goes on");
             yield return Shot("tutorial-skipped");
             yield return DeathsReach(run);
 
