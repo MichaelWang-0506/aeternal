@@ -59,6 +59,12 @@ namespace Aeternal.Audio
             instance = go.AddComponent<GameAudio>();
         }
 
+        /// <summary>Changes the music now (a page with a theme of its own); the next scene picks its own again.</summary>
+        public static void SetMusic(MusicTrack track)
+        {
+            if (instance != null) instance.wantedTrack = track;
+        }
+
         /// <summary>Plays a sound effect (for code with no event to listen to).</summary>
         public static void Play(Sfx sfx)
         {
@@ -102,7 +108,11 @@ namespace Aeternal.Audio
         void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             Bind();
-            if (combat != null) wantedTrack = MusicTrack.Battle;
+            var run = RunManager.Instance;
+            bool inRun = run != null && run.HasActiveRun;
+            // A fight plays its region's battle theme; a boss has a theme of its own.
+            if (combat != null) wantedTrack = inRun && run.IsCurrentEncounterBoss ? MusicTrack.Boss
+                : inRun && run.CurrentMap != null ? run.CurrentMap.battleMusic : MusicTrack.Battle;
             else if (scene.name.Contains("Map")) wantedTrack = MusicTrack.Map;
             else wantedTrack = MusicTrack.Menu;
         }
@@ -128,7 +138,7 @@ namespace Aeternal.Audio
                 clip = ChipSynth.Effect(sfx);
                 effects[sfx] = clip;
             }
-            sfxSource.PlayOneShot(clip, SfxLevel);
+            sfxSource.PlayOneShot(clip, SfxLevel * Aeternal.UI.GameSettings.EffectsVolume);
         }
 
         // ------------------------------------------------------------------
@@ -154,9 +164,10 @@ namespace Aeternal.Audio
             }
 
             fade = Mathf.Min(1f, fade + Time.unscaledDeltaTime / CrossfadeSeconds);
-            musicSources[activeMusic].volume = fade * MusicLevel;
+            float musicLevel = MusicLevel * Aeternal.UI.GameSettings.MusicVolume;
+            musicSources[activeMusic].volume = fade * musicLevel;
             var previous = musicSources[1 - activeMusic];
-            previous.volume = (1f - fade) * MusicLevel;
+            previous.volume = (1f - fade) * musicLevel;
             if (fade >= 1f && previous.isPlaying) previous.Stop();
         }
 
@@ -212,6 +223,7 @@ namespace Aeternal.Audio
                 combat.turnManager.OnEnemyPhaseStart += OnEnemyPhase;
             }
             combat.OnDeckShifted += OnShifted;
+            combat.OnShiftRefused += OnShiftRefused;
             combat.OnCombatEnded += OnCombatEnded;
             ignoreNextShift = true; // combat init fires OnDeckShifted once
         }
@@ -241,6 +253,7 @@ namespace Aeternal.Audio
                     combat.turnManager.OnEnemyPhaseStart -= OnEnemyPhase;
                 }
                 combat.OnDeckShifted -= OnShifted;
+                combat.OnShiftRefused -= OnShiftRefused;
                 combat.OnCombatEnded -= OnCombatEnded;
             }
             combat = null; playerHealth = null; enemyHealth = null; enemy = null; playerPos = null; deck = null;
@@ -265,15 +278,27 @@ namespace Aeternal.Audio
             lastShield = total;
         }
 
+        void OnShiftRefused(string reason) => PlayEffect(Sfx.Refuse);
+
         void OnShifted(string deckName)
         {
             if (ignoreNextShift) { ignoreNextShift = false; return; }
-            PlayEffect(Sfx.Shift);
+            switch (Aeternal.FX.BattlefieldStyle.Load().ThemeFor(deckName).look)
+            {
+                case Aeternal.FX.ShiftLook.Lightning: PlayEffect(Sfx.ShiftLightning); break;
+                case Aeternal.FX.ShiftLook.Wave: PlayEffect(Sfx.ShiftWave); break;
+                case Aeternal.FX.ShiftLook.Forge: PlayEffect(Sfx.ShiftForge); break;
+                default: PlayEffect(Sfx.Shift); break;
+            }
         }
 
         void OnCombatEnded(bool playerWon)
         {
-            PlayEffect(playerWon ? Sfx.Victory : Sfx.Defeat);
+            var run = RunManager.Instance;
+            bool boss = run != null && run.HasActiveRun && run.IsCurrentEncounterBoss;
+            // A boss falling has its own sound; a lost fight rewinds the clock.
+            PlayEffect(playerWon ? (boss ? Sfx.BossDefeat : Sfx.Victory) : Sfx.Defeat);
+            if (!playerWon) PlayEffect(Sfx.TimeReversal);
             // Let the jingle ring out over silence; the next scene starts its own music.
             wantedTrack = MusicTrack.None;
         }

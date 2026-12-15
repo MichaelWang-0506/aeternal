@@ -23,7 +23,11 @@ namespace Aeternal.UI
             baseScale = transform.localScale; // card faces are scaled to size before this is added
         }
 
-        public void OnPointerEnter(PointerEventData eventData) => hovered = true;
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            hovered = true;
+            if (selectable == null || selectable.IsInteractable()) Aeternal.Audio.GameAudio.Play(Aeternal.Audio.Sfx.Hover);
+        }
 
         public void OnPointerExit(PointerEventData eventData) => hovered = false;
 

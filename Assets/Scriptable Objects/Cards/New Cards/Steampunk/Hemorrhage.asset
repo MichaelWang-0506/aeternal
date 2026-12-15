@@ -15,7 +15,7 @@ MonoBehaviour:
   id: hemorrhage
   title: 
   description: "Apply 3 Bleed for 3 rounds (3 damage at each round end)."
-  artwork: {fileID: -5952828507731898142, guid: e960dee70632de243a6b32abae4f05f3, type: 3}
+  artwork: {fileID: -5952828507731898142, guid: 7bc009693bec5c3b906322deee02dcc1, type: 3}
   costAP: 2
   rarity: 2
   effects:

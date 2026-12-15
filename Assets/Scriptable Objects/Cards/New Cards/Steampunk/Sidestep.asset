@@ -15,7 +15,7 @@ MonoBehaviour:
   id: sidestep
   title: 
   description: "Move counterclockwise once. Gain 4 shield."
-  artwork: {fileID: -487690659708163878, guid: b177f2b5b8c17ec469b3c5051e555553, type: 3}
+  artwork: {fileID: -487690659708163878, guid: 48a8d3d985a8576d99dc2ecf15fe6dc6, type: 3}
   costAP: 2
   rarity: 0
   effects:

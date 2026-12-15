@@ -27,6 +27,10 @@ namespace Aeternal.Encounters
         public string displayName = "Enemy";
         [Tooltip("Marks this as a region boss (affects run flow: clearing it completes the region).")]
         public bool isBoss = false;
+        [Tooltip("Under a boss's name on its entrance card, e.g. 'King of the Gods'.")]
+        public string bossTitle = "";
+        [Tooltip("Seconds the entrance card of a boss stays up.")]
+        public float bossEntranceSeconds = 2.4f;
         [Tooltip("Marks a tougher-than-normal enemy; shown as ELITE on its HUD.")]
         public bool isElite = false;
 
@@ -37,6 +41,10 @@ namespace Aeternal.Encounters
         [Header("Attack")]
         public int baseDamage = 8;
         public DamageType damageType = DamageType.Physical;
+        [Tooltip("Attacks of this type hit the enemy harder (None: no weakness). Shown as a WEAK badge on its HUD.")]
+        public DamageType weakTo = DamageType.None;
+        [Tooltip("Multiplier on attacks of the weakTo type, e.g. 1.5 for half as much again.")]
+        public float weaknessMultiplier = 1.5f;
         [Tooltip("Whether this enemy may telegraph AOE (multi-square) attacks.")]
         public bool canAOE = false;
         public int turnsBetweenAttacks = 1;
@@ -132,6 +140,12 @@ namespace Aeternal.Encounters
         [Header("Story (optional)")]
         [Tooltip("Shown before the first turn.")]
         public List<DialogueLine> introDialogue = new List<DialogueLine>();
+
+        [Header("Divine Shift lesson (the fight that introduces Shifting)")]
+        [Tooltip("Shown beside the field on the player's turn until they Shift once (empty = no lesson).")]
+        [TextArea] public string shiftLesson = "";
+        [Tooltip("Shown for a few seconds after that first Shift.")]
+        [TextArea] public string shiftLessonDone = "";
 
         [Header("Scripted death (story fight the player cannot win)")]
         [Tooltip("The enemy cannot drop below 1 HP, and kills the player with an unavoidable attack " +

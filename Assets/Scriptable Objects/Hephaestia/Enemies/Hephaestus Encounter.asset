@@ -15,6 +15,7 @@ MonoBehaviour:
   encounterId: hephaestus
   displayName: "Hephaestus"
   isBoss: 1
+  bossTitle: Smith of the Gods
   isElite: 0
   stormy: 0
   stats: {fileID: 11400000, guid: 179dd3f32eb05af9a021a1ddc82383a8, type: 2}

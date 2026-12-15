@@ -114,6 +114,11 @@ namespace Aeternal.DevTools
             yield return Shot("main-menu");
             Check(!RunStarter.CanContinue, "fresh profile: Continue has no save to load");
             firstMap = FindFirstObjectByType<RunStarter>().startingMap;
+            string logLine = PlaytestLog.Line("fight", new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc), ("enemy", "Zeus \"the\" King"), ("won", true), ("cards", new[] { "Slash", "Rotate" }));
+            Check(logLine.StartsWith("{\"event\":\"fight\",\"utc\":\"2026-01-02T03:04:05Z\"") && logLine.Contains("\"enemy\":\"Zeus \\\"the\\\" King\"")
+                  && logLine.EndsWith("\"won\":true,\"cards\":[\"Slash\",\"Rotate\"]}"), $"a playtest log line is one JSON object ({logLine})");
+            long logBefore = File.Exists(PlaytestLog.FilePath) ? new FileInfo(PlaytestLog.FilePath).Length : 0;
+            logSizeAtStart = logBefore;
             SaveRecovery();
             // Exact numbers are checked below: enemies aim plainly except in the Tactics check.
             Aeternal.Enemies.EnemyController.TacticsEnabled = false;
@@ -148,6 +153,61 @@ namespace Aeternal.DevTools
             Check(run.Gold > 0 && run.Gold == ChronusProgress.Current.Total(ChronusBonusKind.StartingGold),
                   $"the run starts with Chronus's gold bonus ({run.Gold})");
 
+            // The generated map: sound, a varied first floor, route information on its nodes.
+            Check(run.Map.IsSound(), "every node of the generated map is reachable and leads to the boss");
+            var openers = run.Map.Floor(0).Where(n => n.type == MapNodeType.Enemy).Select(n => n.encounter).ToList();
+            Check(openers.Count < 2 || openers.Distinct().Count() > 1,
+                  $"the first floor offers different enemies ({string.Join(", ", openers.Select(e => e.displayName))})");
+            var firstNode = run.Map.Floor(0).First();
+            string nodeInfo = MapView().NodeInfo(firstNode);
+            Check(nodeInfo.Contains(firstNode.encounter.displayName) && nodeInfo.Contains("Health") && nodeInfo.Contains("Reward"),
+                  "a fight node's route information names the enemy, its health and the reward");
+            var hover = FindObjectsByType<HoverInfo>(FindObjectsSortMode.None).FirstOrDefault(h => h.name == $"Node {firstNode.id}");
+            Check(hover != null, "map nodes show their route information on hover");
+            if (hover != null)
+            {
+                hover.onEnter();
+                yield return Wait(0.4f);
+                yield return Shot("map-node-info");
+                hover.onExit();
+            }
+            Check(run.CurrentMap.SealedShiftHint == "Defeat Zeus to reclaim thunder",
+                  $"Zeusonia says what unseals Divine Shift ('{run.CurrentMap.SealedShiftHint}')");
+
+            // A renamed game finds its old saves: files are copied where the new folder has none.
+            string oldFolder = Path.Combine(Application.temporaryCachePath, "migrate-old"), newFolder = Path.Combine(Application.temporaryCachePath, "migrate-new");
+            foreach (string folder in new[] { oldFolder, newFolder })
+            {
+                if (Directory.Exists(folder)) Directory.Delete(folder, true);
+                Directory.CreateDirectory(folder);
+            }
+            File.WriteAllText(Path.Combine(oldFolder, "run.json"), "old run");
+            File.WriteAllText(Path.Combine(oldFolder, "run.json.bak"), "old run backup");
+            File.WriteAllText(Path.Combine(oldFolder, "chronus.json"), "old chronus");
+            File.WriteAllText(Path.Combine(newFolder, "chronus.json"), "new chronus");
+            int migrated = SaveMigration.Migrate(oldFolder, newFolder);
+            Check(migrated == 2 && File.ReadAllText(Path.Combine(newFolder, "run.json")) == "old run" && File.Exists(Path.Combine(newFolder, "run.json.bak")),
+                  $"save migration carries the run and its backup over ({migrated} files)");
+            Check(File.ReadAllText(Path.Combine(newFolder, "chronus.json")) == "new chronus" && File.Exists(Path.Combine(oldFolder, "run.json")),
+                  "save migration never replaces a save the new folder has, and leaves the old folder alone");
+            Check(SaveMigration.Migrate(oldFolder, newFolder) == 0, "a second migration copies nothing");
+            Directory.Delete(oldFolder, true);
+            Directory.Delete(newFolder, true);
+            Check(run.CurrentMap.battleMusic == Aeternal.Audio.MusicTrack.Battle, "Zeusonia plays the first battle theme");
+
+            // Settings: shake and flash levels cycle and scale the effects.
+            int shake = GameSettings.ShakeLevel;
+            GameSettings.CycleShake();
+            Check(GameSettings.ShakeLevel != shake, "the screen shake setting changes when cycled");
+            GameSettings.CycleShake();
+            GameSettings.CycleShake();
+            Check(GameSettings.ShakeLevel == shake, "the screen shake setting returns after three steps (Full, Low, Off)");
+            bool reduced = GameSettings.ReducedFlashing;
+            GameSettings.ToggleFlashing();
+            Check(GameSettings.ReducedFlashing != reduced && (GameSettings.FlashScale < 1f) == GameSettings.ReducedFlashing,
+                  "reduced flashing switches on and off and dims the flashes");
+            GameSettings.ToggleFlashing();
+
             yield return ClimbRegion(true);
             yield return Shot("map-before-boss");
 
@@ -163,6 +223,7 @@ namespace Aeternal.DevTools
             yield return Shot("atlantis-narration");
             yield return Until(() => MapView() != null && !MapView().Busy, 60f, "Atlantis opening narration finishes");
             Check(run.UnlockedDecks.Any(d => d.deckId == "Zeus"), "the Zeus deck is awakened in Atlantis");
+            Check(run.CurrentMap.battleMusic == Aeternal.Audio.MusicTrack.BattleAtlantis, $"Atlantis has its own battle theme ({run.CurrentMap.battleMusic})");
             Check(run.RunDeck.Count > 0, $"the deck carries over into Atlantis ({run.RunDeck.Count} cards)");
             Note($"Region {run.CurrentMap.regionName}: {State(run)}, Zeus deck {run.CardsIn(run.UnlockedDecks.First()).Count} cards");
             yield return Wait(0.5f);
@@ -226,11 +287,24 @@ namespace Aeternal.DevTools
             if (fight == null) yield break;
             yield return Wait(4f);
             int banked = ChronusProgress.Current.Aether;
+            string killer = fight.enemy.displayName;
             fight.playerHealth.Kill();
             yield return Wait(2.5f);
             yield return Shot("defeat");
             Check(Click("Continue"), "the defeat panel offers Continue");
-            yield return Until(() => FindFirstObjectByType<ChronusPanel>() != null, 20f, "after a defeat, Chronus's bonus page opens");
+            RunSummaryPanel lostPage = null;
+            yield return Until(() => (lostPage = FindFirstObjectByType<RunSummaryPanel>()) != null, 20f, "after a defeat, the run summary opens");
+            if (lostPage != null)
+            {
+                yield return Wait(0.8f);
+                var lost = RunManager.LastRun;
+                Check(lostPage.Title == RunSummaryPanel.DefeatTitle && lost != null && !lost.victory && !lost.firstClear, $"the lost run is headed '{lostPage.Title}'");
+                Check(lostPage.Rows.Any(r => r.Key == "Defeated By" && r.Value == killer), $"the summary names what ended the run ({lost?.defeatedBy})");
+                Check(lost != null && lost.regionsCleared == 0 && lost.enemiesDefeated == 0, "a new loop's summary starts from zero, not from the last run");
+                yield return Shot("run-summary-defeat");
+                Check(Click(RunSummaryPanel.ContinueLabel), "the defeat summary goes on to Chronus");
+            }
+            yield return Until(() => FindFirstObjectByType<ChronusPanel>() != null, 20f, "after the defeat summary, Chronus's bonus page opens");
             Check(!RunManager.Instance.HasActiveRun && ChronusProgress.Current.Aether == banked,
                   "the lost run is over and banked no Aether (none was earned)");
             yield return Wait(0.8f);
@@ -264,10 +338,33 @@ namespace Aeternal.DevTools
         /// The run has ended: Chronus's page opens by itself with the run's Aether banked. Buys
         /// what it can, checks the level and the Aether, and leaves with Continue.
         /// </summary>
+        long logSizeAtStart;
+
         IEnumerator ChronusPage(int carriedBeforeBoss)
         {
-            yield return Until(() => FindFirstObjectByType<ChronusPanel>() != null, 120f,
-                               "after the last region is cleared, Chronus's bonus page opens by itself");
+            RunSummaryPanel summary = null;
+            yield return Until(() => (summary = FindFirstObjectByType<RunSummaryPanel>()) != null, 120f,
+                               "after the last region is cleared, the run summary opens by itself");
+            if (summary != null)
+            {
+                yield return Wait(0.8f);
+                var won = RunManager.LastRun;
+                string log = File.Exists(PlaytestLog.FilePath) ? File.ReadAllText(PlaytestLog.FilePath) : "";
+                log = log.Length > logSizeAtStart ? log.Substring((int)logSizeAtStart) : "";
+                Check(log.Contains("\"event\":\"fight\"") && log.Contains("\"enemy\":\"Zeus\"") && log.Contains("\"event\":\"run\",") && log.Contains("\"outcome\":\"won\""),
+                      $"the playtest log recorded the fights and the won run ({log.Split('\n').Length - 1} lines)");
+                Check(summary.Title == RunSummaryPanel.VictoryTitle, $"the won run is headed '{summary.Title}'");
+                Check(won != null && won.victory && won.firstClear, "the win is recorded as the profile's first");
+                Check(won != null && won.regionsCleared == 4 && won.regionsTotal == 4, $"the summary counts four regions cleared of four ({won?.regionsCleared} / {won?.regionsTotal})");
+                Check(won != null && won.bossesDefeated == 4 && won.enemiesDefeated > 4, $"the summary counts the enemies ({won?.enemiesDefeated}) and bosses ({won?.bossesDefeated})");
+                Check(won != null && won.cardsPlayed > 0 && won.shifts > 0 && won.damageDealt > 0 && won.seconds > 60f,
+                      $"the summary counts cards ({won?.cardsPlayed}), Shifts ({won?.shifts}), damage ({won?.damageDealt}) and time ({won?.Duration})");
+                Check(summary.Rows.Any(r => r.Key == "Final Decks" && r.Value.Contains("Zeus")), "the summary lists the final decks");
+                yield return Shot("run-summary-victory");
+                Check(Click(RunSummaryPanel.ContinueLabel), "the summary goes on to Chronus");
+            }
+            yield return Until(() => FindFirstObjectByType<ChronusPanel>() != null, 20f,
+                               "after the summary, Chronus's bonus page opens");
             if (FindFirstObjectByType<ChronusPanel>() == null) yield break;
             yield return Wait(0.8f);
             var chronus = ChronusProgress.Current;
@@ -384,6 +481,7 @@ namespace Aeternal.DevTools
             if (combat == null) yield break;
             yield return Wait(9f); // intro dialogue, auto-advanced
             Check(combat.enemy != null && combat.enemy.name == boss, $"the boss is {boss} (got {combat.enemy?.name})");
+            Check(!string.IsNullOrEmpty(run.CurrentEncounter.bossTitle), $"{boss} has an entrance title ('{run.CurrentEncounter.bossTitle}')");
             yield return Shot($"fight-{boss.ToLowerInvariant()}");
 
             var encounter = run.CurrentEncounter;
@@ -598,6 +696,7 @@ namespace Aeternal.DevTools
                   && combat.CanGuard && !combat.IsGameOver,
                   "skipping the tutorial hands the fight back: no prompt, cards, End Turn and Guard unlocked, the fight goes on");
             yield return Shot("tutorial-skipped");
+            yield return ShiftLessonCheck(run);
             yield return DeathsReach(run);
 
             run.ResetRun();
@@ -606,6 +705,36 @@ namespace Aeternal.DevTools
             yield return Wait(1f);
             Check(Click("New Game"), "click New Game again");
             yield return Wait(0.6f);
+        }
+
+        /// <summary>
+        /// The prologue's second fight teaches Divine Shift: a prompt on the player's turn until
+        /// they Shift, and the Shift itself hurts the enemy as its forecast said.
+        /// </summary>
+        IEnumerator ShiftLessonCheck(RunManager run)
+        {
+            run.SelectEncounter(1);
+            run.LoadCombat();
+            yield return Wait(1f);
+            CombatManager combat = null;
+            yield return Until(() => (combat = FindFirstObjectByType<CombatManager>()) != null && combat.enemy != null
+                                     && combat.deckManager != null && combat.deckManager.hand.Count > 0, 30f, "the prologue's second fight starts");
+            if (combat == null) yield break;
+            Check(!string.IsNullOrEmpty(run.CurrentEncounter.shiftLesson), $"the prologue's second fight ({run.CurrentEncounter.displayName}) carries the Divine Shift lesson");
+            ShiftLesson lesson = null;
+            yield return Until(() => { Click("Skip Tutorial"); return (lesson = FindFirstObjectByType<ShiftLesson>()) != null && lesson.PromptText.Length > 0; },
+                               40f, "the Divine Shift lesson shows on the player's turn");
+            if (lesson == null) yield break;
+            yield return Wait(0.5f);
+            yield return Shot("shift-lesson");
+            var foe = combat.enemy.GetComponent<HealthComponent>();
+            int before = foe.getHealth, expected = combat.ShiftForecast().enemyHealthLoss;
+            combat.ShiftNext();
+            yield return Wait(1.2f);
+            Check(lesson.Learned, "after the first Shift the lesson is learned");
+            Check(expected > 0 && before - foe.getHealth == expected, $"the lesson's Shift hurts the enemy as forecast ({before} to {foe.getHealth}, forecast {expected})");
+            Check(run.Stats.shifts > 0, $"the run counts the Shift ({run.Stats.shifts})");
+            yield return Shot("shift-lesson-done");
         }
 
         /// <summary>
@@ -796,6 +925,15 @@ namespace Aeternal.DevTools
                     yield return Wait(0.4f);
                     yield return Shot("pause-controls");
                     Click("Back");
+                    Check(Click("Settings"), "the pause menu has a Settings page");
+                    yield return Wait(0.4f);
+                    yield return Shot("pause-settings");
+                    bool muted = GameSettings.Muted;
+                    Check(Click("Sound:"), "the pause settings have the mute switch");
+                    Check(GameSettings.Muted != muted && (AudioListener.volume == 0f) == GameSettings.Muted, "mute silences the game and back");
+                    Click("Sound:");
+                    Check(GameSettings.Muted == muted, "the mute switch returns");
+                    Click("Back");
                     Click("Resume");
                     yield return Wait(0.4f);
                     Check(!PauseMenu.IsPaused && Time.timeScale == 1f, "Resume unpauses");
@@ -858,8 +996,14 @@ namespace Aeternal.DevTools
                 Check(combat.CanShift, "Shift is available in Atlantis (the Zeus deck)");
                 var resources = combat.playerResources;
                 int df = resources.currentDF;
+                var soaked = combat.enemy.GetComponent<HealthComponent>();
+                Check(soaked.IsWeakTo(DamageType.Lightning), $"Atlantis's first enemy ({combat.enemy.name}) is weak to Lightning");
+                int soakedBefore = soaked.getHealth, shiftHit = combat.ShiftForecast().enemyHealthLoss;
+                var shiftIn = combat.NextShiftEffects().FirstOrDefault(e => e.effectType == EffectType.Damage);
                 combat.ShiftNext();
                 yield return Wait(1f);
+                Check(soakedBefore - soaked.getHealth == shiftHit && (shiftIn == null || shiftHit > shiftIn.magnitude || soakedBefore <= shiftIn.magnitude),
+                      $"the Zeus Shift hits the weak enemy harder, as forecast ({soakedBefore} to {soaked.getHealth}, forecast {shiftHit}, base {shiftIn?.magnitude})");
                 Check(combat.ActiveDeckName.Contains("Zeus") || resources.currentDF < df, $"Shifting to the Zeus deck works (active: {combat.ActiveDeckName})");
                 yield return Shot("atlantis-shifted");
                 yield return PoseidonCards(combat);

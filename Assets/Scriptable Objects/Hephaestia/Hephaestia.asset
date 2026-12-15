@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Hephaestia
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Encounters.MapData
   regionName: Hephaestia
+  battleMusic: 5
   shardName: Forge Ember
   backgroundTint: {r: 0.5, g: 0.2, b: 0.13, a: 1}
   ambience: 0

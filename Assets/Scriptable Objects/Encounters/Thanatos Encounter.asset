@@ -15,6 +15,7 @@ MonoBehaviour:
   encounterId: thanatos
   displayName: Thanatos
   isBoss: 1
+  bossTitle: Brother of Time
   stats: {fileID: 11400000, guid: 2ecb11c76ebc5d84baca870c12fb8467, type: 2}
   baseDamage: 6
   damageType: 0
@@ -46,6 +47,8 @@ MonoBehaviour:
     text: "When dawn came, the great ruler was found lifeless upon his throne, eyes wide open as though staring into infinity."
   - speaker: ""
     text: "The gods watched. Thanatos laughed. Chronus seethed."
+  - speaker: ""
+    text: "With his last breath the thunder left him. What the gods had lent, the gods took back."
   - speaker: ""
     text: "Death had broken the law of balance. And so Time bound the ruler's soul within a loop: to rise, to fight, and to fall again and again, until the day he defeats Death."
   - speaker: ""

@@ -227,7 +227,111 @@ namespace Aeternal.UI
                 if (nameText != null) nameText.text = data.DisplayName;
                 if (costText != null) costText.text = $"{data.costAP} AP";
                 if (descriptionText != null) descriptionText.text = data.description;
+                ShowFooter(data);
             }
+        }
+
+        const string FooterName = "Type And Rarity";
+        static readonly Color FooterColor = new Color(0.16f, 0.09f, 0.05f, 0.96f);
+        static readonly Color[] RarityColors =
+        {
+            new Color(0.82f, 0.8f, 0.76f, 1f),   // Common
+            new Color(0.45f, 0.75f, 1f, 1f),     // Uncommon
+            new Color(1f, 0.8f, 0.25f, 1f),      // Rare
+        };
+
+        /// <summary>
+        /// What kind of card this is, from what it does: up to two of ATTACK, MOVE, DEFEND,
+        /// STATUS, TERRAIN, else SKILL. Shown on the card's footer next to its rarity.
+        /// </summary>
+        public static string TypeOf(CardData data)
+        {
+            bool attack = false, move = false, defend = false, status = false, terrain = false;
+            foreach (var e in data.effects)
+            {
+                if (e == null) continue;
+                bool onEnemy = e.target == EffectTarget.Enemy;
+                switch (e.effectType)
+                {
+                    case EffectType.Damage: attack |= onEnemy; break;
+                    case EffectType.ConsumeStatus: attack |= onEnemy && e.magnitude > 0; break;
+                    case EffectType.Move: move |= e.magnitude != 0; break;
+                    case EffectType.AddShield:
+                    case EffectType.Heal: defend |= !onEnemy; break;
+                    case EffectType.ApplyStatus:
+                    case EffectType.ExtendStatus: if (onEnemy) status = true; else defend = true; break;
+                    case EffectType.RaiseTerrain: terrain = true; break;
+                }
+            }
+            var kinds = new System.Collections.Generic.List<string>();
+            if (attack) kinds.Add("ATTACK");
+            if (move) kinds.Add("MOVE");
+            if (defend) kinds.Add("DEFEND");
+            if (status) kinds.Add("STATUS");
+            if (terrain) kinds.Add("TERRAIN");
+            if (kinds.Count == 0) kinds.Add("SKILL");
+            return kinds.Count > 2 ? kinds[0] + " / " + kinds[1] : string.Join(" / ", kinds);
+        }
+
+        /// <summary>
+        /// A strip along the card's bottom edge: its type on the left, its rarity (word and
+        /// colour) on the right. Built once; a copied card (hover preview) reuses the strip.
+        /// </summary>
+        void ShowFooter(CardData data)
+        {
+            if (descriptionText == null) return;
+            var footer = transform.Find(FooterName) as RectTransform;
+            if (footer == null)
+            {
+                footer = new GameObject(FooterName, typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+                footer.SetParent(transform, false);
+                PlaceTopLeft(footer, new Vector2(10f, -276f), new Vector2(200f, 26f));
+                var plate = footer.GetComponent<Image>();
+                plate.color = FooterColor;
+                plate.raycastTarget = false;
+                FooterText(footer, "Type", TMPro.TextAlignmentOptions.Left);
+                FooterText(footer, "Rarity", TMPro.TextAlignmentOptions.Right);
+            }
+            Color rarity = RarityColors[Mathf.Clamp((int)data.rarity, 0, RarityColors.Length - 1)];
+            var type = footer.Find("Type").GetComponent<TMPro.TMP_Text>();
+            type.text = TypeOf(data);
+            var label = footer.Find("Rarity").GetComponent<TMPro.TMP_Text>();
+            label.text = data.rarity.ToString().ToUpperInvariant();
+            label.color = rarity;
+        }
+
+        void FooterText(RectTransform footer, string name, TMPro.TextAlignmentOptions alignment)
+        {
+            var text = new GameObject(name, typeof(RectTransform)).AddComponent<TMPro.TextMeshProUGUI>();
+            text.transform.SetParent(footer, false);
+            text.font = descriptionText.font;
+            text.color = InkColor;
+            text.fontStyle = TMPro.FontStyles.Bold;
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 12f;
+            text.fontSizeMax = 19f;
+            text.alignment = alignment;
+            text.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            text.raycastTarget = false;
+            // The type takes the left of the strip and the rarity the right, so a long type never runs into it.
+            bool left = alignment == TMPro.TextAlignmentOptions.Left;
+            text.rectTransform.anchorMin = new Vector2(left ? 0f : 0.6f, 0f);
+            text.rectTransform.anchorMax = new Vector2(left ? 0.6f : 1f, 1f);
+            text.rectTransform.offsetMin = new Vector2(left ? 6f : 2f, 0f);
+            text.rectTransform.offsetMax = new Vector2(left ? -2f : -6f, 0f);
+        }
+
+        /// <summary>A quick side-to-side shake: this card can't be played right now.</summary>
+        System.Collections.IEnumerator RefuseShake()
+        {
+            var rect = (RectTransform)transform;
+            Vector2 home = rect.anchoredPosition;
+            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.25f)
+            {
+                rect.anchoredPosition = home + new Vector2(Mathf.Sin(t * Mathf.PI * 6f) * 8f * (1f - t), 0f);
+                yield return null;
+            }
+            rect.anchoredPosition = home;
         }
 
         public async void OnClickPlayCard()
@@ -245,6 +349,17 @@ namespace Aeternal.UI
             // the enemy acts and the next round is dealt.
             if (combatManager != null && combatManager.turnManager.currentState != TurnState.PlayerPhase) return;
 
+            // A card that can't be played says why, instead of doing nothing.
+            var casterStatus = player != null ? player.GetComponent<Aeternal.Status.StatusManager>() : null;
+            string refusal = casterStatus != null && !casterStatus.CanAct() ? "STUNNED"
+                : playerResources != null && !resolver.CanPlay(card, playerResources) ? "NOT ENOUGH AP" : null;
+            if (refusal != null)
+            {
+                Aeternal.FX.CombatFXManager.Instance?.Refuse(refusal);
+                StartCoroutine(RefuseShake());
+                return;
+            }
+
             var ctx = new CardContext
             {
                 caster = player,
@@ -258,6 +373,7 @@ namespace Aeternal.UI
             bool success = await resolver.ResolvePlayAsync(card, ctx, playerResources, deckManager);
             if (success)
             {
+                Aeternal.Core.RunStatsTracker.NoteCardPlayed(card);
                 // Spawn a ghost of the card flying at the enemy so the play is visible,
                 // then remove from hand.
                 Aeternal.FX.CombatFXManager.Instance?.NotifyCardPlayed(

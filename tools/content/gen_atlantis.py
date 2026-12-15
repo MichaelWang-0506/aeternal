@@ -403,11 +403,18 @@ def tactics(sweep=0.0, reads=False, tracking=0.0, guard_at=0.0, guard=0, enrage_
             f'  guardTriggerFraction: {guard_at}\n  guardShield: {guard}\n'
             f'  enrageBelowFraction: {enrage_at}\n  enrageDamageBonus: {enrage}\n')
 
+# Atlantis's normal enemies are soaked: lightning hits them half as hard again (EncounterData.weakTo, 3 = Lightning).
+WEAK = {n: '  weakTo: 3\n  weaknessMultiplier: 1.5\n' for n in ('Reef Lurker', 'Drowned Sailor')}
+
+# Entrance card titles of the bosses (EncounterData.bossTitle).
+BOSS_TITLES = {'Poseidon': '  bossTitle: Lord of the Drowned Sea\n'}
+
+
 def encounter(name, eid, hp, dmg, dtype, aoe, sprite, intro, boss=False, elite=False, scale=1.0,
               terrain_every=0, charged_every=0, corrosive_every=0, extra=''):
     g = stats(name, hp)
-    body = (f'  encounterId: {eid}\n  displayName: {name}\n  isBoss: {int(boss)}\n  isElite: {int(elite)}\n'
-            f'  stormy: 0\n  stats: {ref(g)}\n  baseDamage: {dmg}\n  damageType: {dtype}\n  canAOE: {int(aoe)}\n'
+    body = (f'  encounterId: {eid}\n  displayName: {name}\n  isBoss: {int(boss)}\n{BOSS_TITLES.get(name, "")}  isElite: {int(elite)}\n'
+            f'  stormy: 0\n  stats: {ref(g)}\n  baseDamage: {dmg}\n  damageType: {dtype}\n{WEAK.get(name, "")}  canAOE: {int(aoe)}\n'
             f'  turnsBetweenAttacks: 1\n  sprite: {sprite_ref(SPRITES[sprite])}\n'
             f'  spriteTint: {{r: 1, g: 1, b: 1, a: 1}}\n  spriteScale: {scale}\n'
             f'  terrainEvery: {terrain_every}\n  terrainRounds: 2\n  terrainName: CORAL WALL\n'
@@ -441,7 +448,7 @@ poseidon = encounter('Poseidon', 'poseidon', 90, 5, WATER, True, 'poseidon', [
 
 # ---- The region
 atlantis = asset(S + 'Atlantis.asset', 'MapData', 'Atlantis',
-    '  regionName: Atlantis\n  shardName: Tide Pearl\n'
+    '  regionName: Atlantis\n  battleMusic: 4\n  shardName: Tide Pearl\n'
     '  backgroundTint: {r: 0.16, g: 0.34, b: 0.4, a: 1}\n  ambience: 1\n'
     f'  battleBackground: {background("atlantis")}\n'
     '  startingDeck: {fileID: 11400000, guid: 21085a2bfd26475c801f12e228e9cb98, type: 2}\n'

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: field_repair
   title: 
   description: "Restore 4 health."
-  artwork: {fileID: -151337346990368438, guid: 8908d1f4f6b92944c883c700b329333d, type: 3}
+  artwork: {fileID: -151337346990368438, guid: 8f2ed54becd35f37b0689da1123bf769, type: 3}
   costAP: 1
   rarity: 1
   effects:

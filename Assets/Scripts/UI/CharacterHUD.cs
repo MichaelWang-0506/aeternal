@@ -35,6 +35,13 @@ namespace Aeternal.UI
         const float BottomHeight = 28f;     // canvas units: name row + health bar, below the pivot
         const float HandMargin = 6f;        // canvas units kept clear above the card hand
 
+        /// <summary>
+        /// The middle of the arena (the enemy's square). Attack lanes run from it to each square,
+        /// so a HUD hanging under a character there, or on the square above it, would sit in a
+        /// lane; such a HUD is drawn over the character's feet instead.
+        /// </summary>
+        public Transform laneCentre;
+
         RectTransform bottom;
         RectTransform hpTrail;
         RectTransform hpFill;
@@ -111,6 +118,15 @@ namespace Aeternal.UI
             // Under the sprite: name and statuses on one row, the health bar below. Kept short:
             // tiles are close together, and this has to fit between neighbouring characters.
             bottom = MakeRect("Bottom", root, new Vector2(0.5f, 1f), new Vector2(width, 28f));
+            // A dark plate behind the name and the bar: they stay readable over the floor and the attack markers.
+            var plate = MakeRect("Plate", bottom, new Vector2(0.5f, 0.5f), Vector2.zero);
+            plate.anchorMin = Vector2.zero;
+            plate.anchorMax = Vector2.one;
+            plate.offsetMin = new Vector2(-4f, -3f);
+            plate.offsetMax = new Vector2(4f, 2f);
+            var plateImage = plate.gameObject.AddComponent<Image>();
+            plateImage.color = style.hudPlateColor;
+            plateImage.raycastTarget = false;
             var nameText = MakeText("Name", bottom, label, 12f, TextAlignmentOptions.Left, Color.white);
             nameText.fontStyle = FontStyles.Bold;
             // Long names ("ELITE BANDIT CHAMPION") shrink to fit rather than spill over.
@@ -188,6 +204,9 @@ namespace Aeternal.UI
             float handTop = HandTopY();
             float aboveHand = (handTop - bounds.center.y) * unitsToCanvas + BottomHeight + HandMargin;
             // Only ever nudged up as far as the sprite's middle (guards a hand rect that isn't the panel).
+            // In an attack lane (see laneCentre): over the feet, inside the character's own square.
+            bool inLane = laneCentre != null && (enemy != null || bounds.min.y > laneCentre.position.y);
+            if (inLane) under += BottomHeight + style.hudGap * unitsToCanvas;
             bottom.anchoredPosition = new Vector2(0f, handTop < bounds.center.y ? Mathf.Max(under, aboveHand) : under);
 
             RefreshHealth();
@@ -418,6 +437,9 @@ namespace Aeternal.UI
                     }
                 }
             }
+            if (health != null && health.weaknessMultiplier > 1f && health.weakTo != Aeternal.Cards.DamageType.None)
+                list.Add(new Badge { key = "weak", color = style.weaknessColor,
+                    value = $"WEAK: {health.weakTo.ToString().ToUpperInvariant()}", detail = $"x{health.weaknessMultiplier:0.#}" });
             if (!string.IsNullOrEmpty(extraBadge))
                 list.Add(new Badge { key = "extra", color = extraBadgeColor, value = extraBadge, detail = "" });
             // Only an enemy's HUD has an enemy.

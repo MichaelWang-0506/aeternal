@@ -26,7 +26,13 @@ namespace Aeternal.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Hook()
         {
-            RunManager.RunEndInterlude = (banked, proceed) => Show(ChronusProgress.Current, banked, proceed);
+            // A finished run is summed up first (RunSummaryPanel), then Chronus's page opens.
+            RunManager.RunEndInterlude = (banked, proceed) =>
+            {
+                Action chronus = () => Show(ChronusProgress.Current, banked, proceed);
+                if (RunManager.LastRun != null) RunSummaryPanel.Show(RunManager.LastRun, chronus);
+                else chronus();
+            };
         }
 
         /// <summary>Opens the page; banked is the Aether the run that just ended added.</summary>
@@ -43,8 +49,19 @@ namespace Aeternal.UI
             var panel = go.AddComponent<ChronusPanel>();
             panel.progress = progress;
             panel.onClose = onClose;
+            Aeternal.Audio.GameAudio.SetMusic(Aeternal.Audio.MusicTrack.Chronus);
             panel.Build(banked);
             return panel;
+        }
+
+        /// <summary>Label of the button that leaves for the main menu without starting the next loop.</summary>
+        public const string MainMenuLabel = "Main Menu";
+
+        void ToMainMenu()
+        {
+            onClose = null; // the next loop is not started
+            Destroy(gameObject);
+            UnityEngine.SceneManagement.SceneManager.LoadScene(RunManager.Instance.mainMenuSceneName);
         }
 
         void Close()
@@ -104,6 +121,12 @@ namespace Aeternal.UI
             var closeRect = (RectTransform)close.transform;
             closeRect.anchorMin = closeRect.anchorMax = closeRect.pivot = new Vector2(0.5f, 0f);
             closeRect.anchoredPosition = new Vector2(0f, 50f);
+
+            // Stopping here is allowed: the run is over and banked, so nothing is lost by leaving.
+            var leave = MakeButton(dim, MainMenuLabel, 240f, ToMainMenu);
+            var leaveRect = (RectTransform)leave.transform;
+            leaveRect.anchorMin = leaveRect.anchorMax = leaveRect.pivot = new Vector2(1f, 0f);
+            leaveRect.anchoredPosition = new Vector2(-60f, 50f);
 
             Refresh();
         }

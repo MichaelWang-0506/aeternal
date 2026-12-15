@@ -7,11 +7,14 @@ namespace Aeternal.Audio
     public enum Sfx
     {
         Click, Card, Hit, Hurt, Shield, Dodge, Heal, Move, Miss,
-        PlayerTurn, EnemyTurn, Shift, Coin, Victory, Defeat
+        PlayerTurn, EnemyTurn, Shift, Coin, Victory, Defeat,
+        ShiftLightning, ShiftWave, ShiftForge, Refuse,
+        Hover, BossEntrance, BossDefeat, TimeReversal
     }
 
     /// <summary>The music loops: one per kind of screen.</summary>
-    public enum MusicTrack { None, Menu, Map, Battle }
+    /// <remarks>New tracks go at the end: MapData.battleMusic is saved by number.</remarks>
+    public enum MusicTrack { None, Menu, Map, Battle, BattleAtlantis, BattleHephaestia, BattleAbyss, Boss, Chronus }
 
     /// <summary>
     /// Placeholder 8-bit audio generated in code (square, triangle and noise voices), so the
@@ -71,7 +74,63 @@ namespace Aeternal.Audio
                     data = Render(0.35f, t => (Square(110f * t, 0.5f) * 0.12f + Square(116.5f * t, 0.5f) * 0.12f) * Decay(t, 0.35f));
                     break;
                 case Sfx.Shift:
-                    data = Arpeggio(new[] { 67, 71, 74, 79, 83, 86 }, 0.06f, 0.25f, triangle: true, tail: 0.3f);
+                    // The Steampunk deck: ratchet clicks, then a hiss of steam.
+                    {
+                        var hiss = Filtered(rng, t => Mathf.Lerp(0.7f, 0.2f, t / 0.5f), t => t < 0.18f ? 0f : Decay(t - 0.18f, 0.32f) * 0.3f);
+                        data = Render(0.5f, t => hiss(t) + (t < 0.18f ? Square(Midi(60 + 4 * (int)(t / 0.045f)) * t, 0.25f) * 0.22f * Decay(t % 0.045f, 0.05f) : 0f));
+                    }
+                    break;
+                case Sfx.ShiftLightning:
+                    // A crack of noise, then a falling rumble under a bright ping.
+                    data = Render(0.6f, t =>
+                        Noise(rng) * Decay(t, 0.09f) * 0.55f
+                        + Square(Sweep(t, 140f, 40f, 0.5f), 0.5f) * 0.3f * Decay(t, 0.6f)
+                        + Triangle(1568f * t) * 0.18f * Decay(t, 0.25f));
+                    break;
+                case Sfx.ShiftWave:
+                    // Muffled noise that opens and closes like a swell, with a low glide.
+                    {
+                        var swell = Filtered(rng, t => 0.04f + 0.3f * Mathf.Sin(Mathf.PI * t / 0.7f), t => Mathf.Sin(Mathf.PI * t / 0.7f) * 0.45f);
+                        data = Render(0.7f, t => swell(t) + Triangle(Sweep(t, 196f, 294f, 0.6f)) * 0.2f * Mathf.Sin(Mathf.PI * t / 0.7f));
+                    }
+                    break;
+                case Sfx.ShiftForge:
+                    // Hammer on anvil: a thud and an inharmonic ring.
+                    data = Render(0.55f, t =>
+                        Noise(rng) * Decay(t, 0.04f) * 0.5f
+                        + Square(Sweep(t, 110f, 55f, 0.12f), 0.5f) * 0.35f * Decay(t, 0.15f)
+                        + (Triangle(1245f * t) * 0.16f + Triangle(1870f * t) * 0.1f + Triangle(2637f * t) * 0.06f) * Decay(t, 0.55f));
+                    break;
+                case Sfx.Refuse:
+                    data = Render(0.16f, t => Square((t < 0.08f ? 175f : 131f) * t, 0.5f) * 0.2f * Decay(t % 0.08f, 0.09f));
+                    break;
+                case Sfx.Hover:
+                    // A soft tick: quiet enough to play on every button and card the pointer crosses.
+                    data = Render(0.03f, t => Triangle(1400f * t) * 0.07f * Decay(t, 0.03f));
+                    break;
+                case Sfx.BossEntrance:
+                    // A low drum falling away under a rising horn fifth.
+                    data = Render(1.1f, t => Mathf.Sin(2f * Mathf.PI * Sweep(t, 110f, 38f, 0.5f)) * 0.5f * Decay(t, 0.9f)
+                        + (Square(Midi(45) * t, 0.3f) + Square(Midi(52) * t, 0.3f)) * 0.09f * Mathf.Clamp01(t / 0.25f) * Decay(t, 1.1f));
+                    break;
+                case Sfx.BossDefeat:
+                    // Three falling blows, then a bright chord left ringing.
+                    data = Render(1.6f, t =>
+                    {
+                        float blow = t < 0.6f ? Mathf.Sin(2f * Mathf.PI * Sweep(t % 0.2f, 160f, 50f, 0.15f)) * 0.4f * Decay(t % 0.2f, 0.2f) : 0f;
+                        float chord = t < 0.6f ? 0f : (Triangle(Midi(60) * t) + Triangle(Midi(67) * t) + Triangle(Midi(76) * t)) * 0.12f * Decay(t - 0.6f, 1f);
+                        return blow + chord;
+                    });
+                    break;
+                case Sfx.TimeReversal:
+                    // A clock run backwards: ticks speeding up under a tone bending down.
+                    data = Render(1.4f, t =>
+                    {
+                        float gap = Mathf.Lerp(0.16f, 0.04f, t / 1.4f);
+                        float tick = Square(2200f * t, 0.5f) * 0.12f * Decay(t % gap, 0.012f);
+                        float bend = Triangle(Sweep(t, 660f, 110f, 1.4f)) * 0.14f * Mathf.Clamp01(t / 0.2f) * Decay(t, 1.4f);
+                        return tick + bend;
+                    });
                     break;
                 case Sfx.Coin:
                     data = Arpeggio(new[] { 83, 88 }, 0.06f, 0.2f, triangle: false, tail: 0.1f);
@@ -130,6 +189,26 @@ namespace Aeternal.Audio
                     // D minor, walking: i - IV - i - VII.
                     return new Song { bpm = 96f, key = 50, chords = new[] { 0, 5, 0, 10 }, minor = new[] { true, false, true, false },
                         lead = 0.07f, bass = 0.15f, drums = 0.05f, seed = 23 };
+                case MusicTrack.BattleAtlantis:
+                    // G minor, rolling like a swell: i - VII - VI - VII.
+                    return new Song { bpm = 124f, key = 55, chords = new[] { 0, 10, 8, 10 }, minor = new[] { true, false, false, false },
+                        lead = 0.07f, bass = 0.17f, drums = 0.09f, seed = 53 };
+                case MusicTrack.BattleHephaestia:
+                    // C minor, hammering: i - iv - i - V.
+                    return new Song { bpm = 146f, key = 48, chords = new[] { 0, 5, 0, 7 }, minor = new[] { true, true, true, false },
+                        lead = 0.07f, bass = 0.19f, drums = 0.15f, seed = 71 };
+                case MusicTrack.BattleAbyss:
+                    // B minor, slow and cold: i - VI - iv - V.
+                    return new Song { bpm = 104f, key = 47, chords = new[] { 0, 8, 5, 7 }, minor = new[] { true, false, true, false },
+                        lead = 0.06f, bass = 0.18f, drums = 0.08f, seed = 89 };
+                case MusicTrack.Boss:
+                    // F# minor, fast: i - VII - VI - V, the lead pushed forward.
+                    return new Song { bpm = 158f, key = 54, chords = new[] { 0, 10, 8, 7 }, minor = new[] { true, false, false, false },
+                        lead = 0.1f, bass = 0.18f, drums = 0.15f, seed = 97 };
+                case MusicTrack.Chronus:
+                    // C major, unhurried, no drums: I - vi - IV - V.
+                    return new Song { bpm = 66f, key = 60, chords = new[] { 0, 9, 5, 7 }, minor = new[] { false, true, false, false },
+                        lead = 0.06f, bass = 0.14f, drums = 0f, seed = 5 };
                 default:
                     // E minor, driving: i - VI - VII - V.
                     return new Song { bpm = 138f, key = 52, chords = new[] { 0, 8, 10, 7 }, minor = new[] { true, false, false, false },

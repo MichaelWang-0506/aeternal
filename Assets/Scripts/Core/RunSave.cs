@@ -35,6 +35,8 @@ namespace Aeternal.Core
         public int playerMaxHealth;
         public int gold;
         public int aether;
+        /// <summary>The run's counters so far (absent in saves from before run summaries).</summary>
+        public RunStats stats = new RunStats();
 
         public int clearedCount;
         public int currentNodeIndex = -1;

@@ -27,3 +27,7 @@ MonoBehaviour:
     text: "Ten years, and no one has bested you. They say you can see a blade before it is even drawn."
   - speaker: "The Ruler"
     text: "Then they have told you how this ends."
+  - speaker: "The Ruler"
+    text: "The sky itself lends me its thunder. Watch closely."
+  shiftLesson: "The gods lend you their decks.\n\nPress <b>Z</b> or the Shift button: you change to the Zeus deck, and the Shift itself strikes the enemy."
+  shiftLessonDone: "Thunder on the way in, and a new hand.\n\nShift again whenever your Divine Focus allows."

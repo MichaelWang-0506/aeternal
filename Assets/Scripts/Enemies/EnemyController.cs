@@ -120,6 +120,11 @@ namespace Aeternal.Enemies
             {
                 health.Initialize(data.stats);
             }
+            if (health != null)
+            {
+                health.weakTo = data.weakTo;
+                health.weaknessMultiplier = data.weakTo == Aeternal.Cards.DamageType.None ? 1f : data.weaknessMultiplier;
+            }
 
             if (!string.IsNullOrEmpty(data.displayName))
                 gameObject.name = data.displayName;

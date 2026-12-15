@@ -57,11 +57,16 @@ namespace Aeternal.Core
                 // A floor's guaranteed types replace random nodes if they weren't rolled.
                 Guarantee(types, rule.guaranteed, rule, rng);
                 Guarantee(types, rule.alsoGuaranteed, rule, rng);
+                Balance(types, rule);
 
+                // Enemies already met on this floor: a floor shows different enemies while it can,
+                // so picking a route is also picking an opponent.
+                var met = new List<EncounterData>();
                 for (int i = 0; i < count; i++)
                 {
                     var node = new RunMapNode { id = map.nodes.Count, floor = f, order = i, type = types[i] };
-                    node.encounter = PickEncounter(data, node.type, f, plan.Count, rng);
+                    node.encounter = PickEncounter(data, node.type, f, plan.Count, rng, met);
+                    if (node.encounter != null) met.Add(node.encounter);
                     map.nodes.Add(node);
                 }
             }
@@ -91,6 +96,26 @@ namespace Aeternal.Core
                 if (!keep) free.Add(i);
             }
             if (free.Count > 0) types[free[rng.Next(free.Count)]] = type;
+        }
+
+        /// <summary>
+        /// Keeps a rolled floor worth choosing from: a second merchant on the same floor becomes an
+        /// enemy, and a floor that can hold enemies but rolled none gets one in place of a node that
+        /// isn't guaranteed. Without this a run could reach the elites after a single fight.
+        /// </summary>
+        static void Balance(List<MapNodeType> types, MapFloorRule rule)
+        {
+            if (rule.enemyWeight <= 0f || types.Count < 2) return;
+            for (int i = types.IndexOf(MapNodeType.Shop) + 1; i > 0 && i < types.Count; i++)
+                if (types[i] == MapNodeType.Shop) types[i] = MapNodeType.Enemy;
+            if (types.Contains(MapNodeType.Enemy) || types.Contains(MapNodeType.Elite)) return;
+            for (int i = types.Count - 1; i >= 0; i--)
+            {
+                bool kept = (types[i] == rule.guaranteed || types[i] == rule.alsoGuaranteed) && types.IndexOf(types[i]) == i;
+                if (kept) continue;
+                types[i] = MapNodeType.Enemy;
+                return;
+            }
         }
 
         /// <summary>
@@ -133,19 +158,47 @@ namespace Aeternal.Core
         }
 
         /// <summary>
-        /// Normal enemies are listed easiest first; early floors draw only from the easiest,
-        /// later floors from more of the list.
+        /// Normal enemies are listed easiest first; the first floor draws from the easiest
+        /// MapData.openingEnemyPool of them, later floors from more of the list. An enemy already
+        /// on the floor (met) is passed over while another is in reach.
         /// </summary>
-        static EncounterData PickEncounter(MapData data, MapNodeType type, int floor, int floors, System.Random rng)
+        static EncounterData PickEncounter(MapData data, MapNodeType type, int floor, int floors, System.Random rng,
+            List<EncounterData> met)
         {
             List<EncounterData> pool;
             if (type == MapNodeType.Enemy) pool = data.normalEncounters;
             else if (type == MapNodeType.Elite) pool = data.eliteEncounters;
             else return null;
             if (pool == null || pool.Count == 0) return null;
-            if (type == MapNodeType.Elite) return pool[rng.Next(pool.Count)];
-            int reach = System.Math.Min(pool.Count, 1 + floor * pool.Count / System.Math.Max(1, floors - 1));
-            return pool[rng.Next(System.Math.Max(1, reach))];
+            int reach = pool.Count;
+            if (type == MapNodeType.Enemy)
+            {
+                int opening = System.Math.Max(1, data.openingEnemyPool);
+                reach = System.Math.Min(pool.Count, opening + floor * pool.Count / System.Math.Max(1, floors - 1));
+            }
+            var fresh = pool.Take(reach).Where(e => !met.Contains(e)).ToList();
+            return fresh.Count > 0 ? fresh[rng.Next(fresh.Count)] : pool[rng.Next(reach)];
+        }
+
+        /// <summary>
+        /// Whether every node can be reached from the first floor and every node leads on to
+        /// the boss. A generated map must always pass; used by the map audit.
+        /// </summary>
+        public bool IsSound()
+        {
+            int top = FloorCount - 1;
+            var reached = new HashSet<int>(Floor(0).Select(n => n.id));
+            for (int f = 0; f < top; f++)
+                foreach (var node in Floor(f))
+                {
+                    if (!reached.Contains(node.id) || node.next.Count == 0) return false;
+                    foreach (int id in node.next)
+                    {
+                        if (Get(id) == null || Get(id).floor != f + 1) return false;
+                        reached.Add(id);
+                    }
+                }
+            return Floor(top).Count() == 1 && Floor(top).All(n => n.type == MapNodeType.Boss && reached.Contains(n.id));
         }
     }
 }

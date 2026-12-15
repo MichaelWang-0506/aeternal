@@ -58,6 +58,15 @@ namespace Aeternal.FX
             StartCoroutine(Ring(target.bounds.center, style.shieldFxColor, target.sortingLayerID));
         }
 
+        /// <summary>The last of a shield giving way: its ring flies apart in shards.</summary>
+        public void ShieldBreak(SpriteRenderer target)
+        {
+            if (target == null) return;
+            Vector3 at = target.bounds.center;
+            StartCoroutine(Ring(at, style.shieldFxColor, target.sortingLayerID));
+            Burst(at, style.shieldFxColor, 18, 3f, 6f, 0.5f, target.sortingLayerID);
+        }
+
         /// <summary>Healing: green plus signs drifting up.</summary>
         public void Heal(SpriteRenderer target)
         {
@@ -83,6 +92,75 @@ namespace Aeternal.FX
             }
         }
 
+        /// <summary>
+        /// Entering a deck by Divine Shift, around the player: sparks for Zeus, a wave for
+        /// Poseidon, forge embers for Hephaestus, gears and steam for the Steampunk deck. Short
+        /// (under a second) so it can be repeated every turn.
+        /// </summary>
+        public void ShiftIn(SpriteRenderer target, ShiftTheme theme)
+        {
+            if (target == null) return;
+            var b = target.bounds;
+            Vector3 at = b.center;
+            int layer = target.sortingLayerID;
+            StartCoroutine(Ring(at, theme.color, layer));
+            switch (theme.look)
+            {
+                case ShiftLook.Lightning:
+                    StartCoroutine(Bolt(at, layer));
+                    Burst(at, theme.color, 16, 2.5f, 5f, 0.4f, layer);
+                    break;
+                case ShiftLook.Wave:
+                    Splash(new Vector3(at.x, b.min.y + 0.2f, 0f), 8, layer);
+                    for (int i = 0; i < 8; i++)
+                    {
+                        var start = new Vector3(at.x + Random.Range(-0.7f, 0.7f), b.min.y + Random.Range(0f, 0.5f), 0f);
+                        StartCoroutine(Particle(start, new Vector2(Random.Range(-0.3f, 0.3f), Random.Range(1.2f, 2.4f)),
+                            ProceduralSprites.Drop(), Random.Range(0.12f, 0.2f), theme.color, Random.Range(0.5f, 0.8f), false, layer));
+                    }
+                    break;
+                case ShiftLook.Forge:
+                    for (int i = 0; i < 22; i++)
+                    {
+                        float a = Mathf.Lerp(0.2f, 0.8f, Random.value) * Mathf.PI;   // thrown up off the anvil
+                        var v = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Random.Range(3f, 6.5f);
+                        Color ember = Color.Lerp(theme.color, new Color(1f, 0.9f, 0.5f, 1f), Random.value * 0.6f);
+                        StartCoroutine(Particle(new Vector3(at.x, b.min.y + 0.15f, 0f), v, Pixel(), Random.Range(0.08f, 0.15f), ember,
+                            Random.Range(0.45f, 0.8f), true, layer));
+                    }
+                    break;
+                default:
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var start = at + new Vector3((i - 1) * 0.55f, 0.15f + (i % 2) * 0.35f, 0f);
+                        StartCoroutine(Spin(start, ProceduralSprites.Gear(), 0.5f + (i % 2) * 0.15f, theme.color, i % 2 == 0 ? 220f : -220f, layer));
+                    }
+                    for (int i = 0; i < 6; i++)
+                    {
+                        var start = new Vector3(at.x + Random.Range(-0.6f, 0.6f), b.min.y + Random.Range(0.1f, 0.6f), 0f);
+                        StartCoroutine(Particle(start, new Vector2(Random.Range(-0.25f, 0.25f), Random.Range(0.9f, 1.7f)),
+                            ProceduralSprites.SoftEllipse(), Random.Range(0.5f, 0.9f), new Color(1f, 1f, 1f, 0.5f), Random.Range(0.5f, 0.8f), false, layer));
+                    }
+                    break;
+            }
+        }
+
+        IEnumerator Spin(Vector3 at, Sprite sprite, float size, Color color, float degreesPerSecond, int layer)
+        {
+            var sr = Make("Gear", sprite, color, layer);
+            sr.transform.position = at;
+            const float time = 0.55f;
+            for (float t = 0f; t < time; t += Time.deltaTime)
+            {
+                float k = t / time;
+                sr.transform.localScale = Vector3.one * size * Mathf.Lerp(0.6f, 1.1f, k);
+                sr.transform.rotation = Quaternion.Euler(0f, 0f, degreesPerSecond * t);
+                sr.color = Fade(color, k < 0.15f ? k / 0.15f : 1f - (k - 0.15f) / 0.85f);
+                yield return null;
+            }
+            Destroy(sr.gameObject);
+        }
+
         /// <summary>A character dying: a burst of its own colour and a ring.</summary>
         public void Death(SpriteRenderer target)
         {
@@ -99,7 +177,8 @@ namespace Aeternal.FX
         /// </summary>
         public void HitStop()
         {
-            if (hitStopping || Time.timeScale != 1f) return;
+            // Screen shake set to Off also drops the hit-stop: both are jolts some players can't take.
+            if (hitStopping || Time.timeScale != 1f || Aeternal.UI.GameSettings.ShakeScale <= 0f) return;
             StartCoroutine(HitStopRoutine());
         }
 

@@ -51,7 +51,7 @@ namespace Aeternal.UI
         readonly List<GameObject> pages = new List<GameObject>();
         GameObject saveButton, giveUpButton;
         TMP_Text mainMenuText, quitText;
-        TMP_Text volumeLabel, fullscreenLabel;
+        TMP_Text volumeLabel, fullscreenLabel, musicLabel, effectsLabel, muteLabel, shakeLabel, flashLabel;
         TMP_Text confirmText, confirmYesText;
         Action onConfirm;
         Coroutine toastRoutine;
@@ -338,8 +338,17 @@ namespace Aeternal.UI
             volumeLabel = Stepper(settingsPage.transform,
                 () => { GameSettings.ChangeVolume(-GameSettings.VolumeStep); RefreshSettings(); },
                 () => { GameSettings.ChangeVolume(GameSettings.VolumeStep); RefreshSettings(); });
+            musicLabel = Stepper(settingsPage.transform,
+                () => { GameSettings.ChangeMusic(-GameSettings.VolumeStep); RefreshSettings(); },
+                () => { GameSettings.ChangeMusic(GameSettings.VolumeStep); RefreshSettings(); });
+            effectsLabel = Stepper(settingsPage.transform,
+                () => { GameSettings.ChangeEffects(-GameSettings.VolumeStep); RefreshSettings(); },
+                () => { GameSettings.ChangeEffects(GameSettings.VolumeStep); RefreshSettings(); });
+            muteLabel = Label(MakeButton(settingsPage.transform, "", () => { GameSettings.ToggleMute(); RefreshSettings(); }));
             fullscreenLabel = Label(MakeButton(settingsPage.transform, "", () =>
                 fullscreenLabel.text = GameSettings.FullscreenLabel(GameSettings.ToggleFullscreen())));
+            shakeLabel = Label(MakeButton(settingsPage.transform, "", () => { GameSettings.CycleShake(); RefreshSettings(); }));
+            flashLabel = Label(MakeButton(settingsPage.transform, "", () => { GameSettings.ToggleFlashing(); RefreshSettings(); }));
             MakeButton(settingsPage.transform, "Back", () => ShowPage(mainPage));
 
             // Controls.
@@ -371,6 +380,11 @@ namespace Aeternal.UI
         {
             volumeLabel.text = GameSettings.VolumeLabel;
             fullscreenLabel.text = GameSettings.FullscreenLabel(Screen.fullScreen);
+            muteLabel.text = GameSettings.MuteLabel;
+            musicLabel.text = GameSettings.MusicLabel;
+            effectsLabel.text = GameSettings.EffectsLabel;
+            shakeLabel.text = GameSettings.ShakeLabel;
+            flashLabel.text = GameSettings.FlashLabel;
         }
 
         GameObject Page(Transform parent, Vector2 position)

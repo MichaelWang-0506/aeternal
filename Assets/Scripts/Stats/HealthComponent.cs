@@ -38,6 +38,21 @@ namespace Aeternal.Stats
         protected List<ShieldInstance> shields = new List<ShieldInstance>();
 
         public bool invulnerable = false;
+
+        [Header("Weakness")]
+        [Tooltip("Attacks of this damage type are multiplied by weaknessMultiplier (None: no weakness).")]
+        public DamageType weakTo = DamageType.None;
+        [Tooltip("Multiplier on attacks of the weakTo type. 1 or less: no weakness.")]
+        public float weaknessMultiplier = 1f;
+        /// <summary>An attack of the type this character is weak to has just landed, for more damage.</summary>
+        public event Action OnWeaknessHit;
+
+        /// <summary>Whether attacks of this type hit this character harder.</summary>
+        public bool IsWeakTo(DamageType type) => weaknessMultiplier > 1f && type == weakTo && type != DamageType.None;
+
+        /// <summary>Damage of an attack after this character's weakness (damage over time is not scaled).</summary>
+        public int Weakened(int amount, DamageType type) =>
+            IsWeakTo(type) ? Mathf.RoundToInt(amount * weaknessMultiplier) : amount;
         public bool canDie = true;
 
         public event Action<int, int> OnHealthChanged; // (current, max)
@@ -113,6 +128,12 @@ namespace Aeternal.Stats
                 return 0; // no damage taken
             }
 
+
+            if (!info.isDamageOverTime && IsWeakTo(info.type))
+            {
+                info.amount = Weakened(info.amount, info.type);
+                OnWeaknessHit?.Invoke();
+            }
 
             int original = info.amount;
             int remaining = info.amount;

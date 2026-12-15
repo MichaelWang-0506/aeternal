@@ -100,6 +100,8 @@ namespace Aeternal.Encounters
         public Color backgroundTint = new Color(0f, 0f, 0f, 0f);
         [Tooltip("Backdrop of this region's fights, shown untinted. Empty: the style's backdrop, tinted with Background Tint.")]
         public Sprite battleBackground;
+        [Tooltip("Music of this region's fights (bosses play the Boss track).")]
+        public Aeternal.Audio.MusicTrack battleMusic = Aeternal.Audio.MusicTrack.Battle;
         [Tooltip("Moving backdrop: smoke and embers over a city, or haze and bubbles under the sea.")]
         public RegionAmbience ambience = RegionAmbience.City;
         [Tooltip("Colour of the terrain enemies and cards raise here (coral, magma, bone). Alpha 0: the style's own.")]
@@ -150,6 +152,23 @@ namespace Aeternal.Encounters
         [Tooltip("Narration when the boss falls and the deck awakens.")]
         public List<DialogueLine> blessingNarrative = new List<DialogueLine>();
         public string blessingTitle = "Blessing Received";
+        [Tooltip("Under 'Divine Shift is sealed' in this region's fights: what the player is working " +
+                 "towards. Empty: 'Defeat <boss> to awaken the <deck> deck'.")]
+        public string sealedShiftHint = "";
+
+        /// <summary>What unseals Divine Shift in this region, for the Shift HUD (null without a blessing deck).</summary>
+        public string SealedShiftHint
+        {
+            get
+            {
+                if (blessingDeck == null) return null;
+                if (!string.IsNullOrEmpty(sealedShiftHint)) return sealedShiftHint;
+                var boss = bossEncounter != null ? bossEncounter
+                    : encounters.Count > 0 ? encounters[encounters.Count - 1] : null;
+                return boss != null ? $"Defeat {boss.displayName} to awaken the {blessingDeck.deckId} deck"
+                                    : $"The {blessingDeck.deckId} deck wakes with its blessing";
+            }
+        }
 
         [Header("Event (GDD: a special event after every two enemies)")]
         public RegionEvent regionEvent = new RegionEvent();
@@ -160,6 +179,9 @@ namespace Aeternal.Encounters
         public bool branchingMap = false;
         [Tooltip("Normal enemies, easiest first: early floors only draw from the start of the list.")]
         public List<EncounterData> normalEncounters = new List<EncounterData>();
+        [Tooltip("How many of the easiest normal enemies the first floor draws from. 1 makes every run " +
+                 "open on the same enemy; 2 lets the second enemy turn up from the start.")]
+        public int openingEnemyPool = 2;
         public List<EncounterData> eliteEncounters = new List<EncounterData>();
         public EncounterData bossEncounter;
         [Tooltip("One rule per floor below the boss.")]

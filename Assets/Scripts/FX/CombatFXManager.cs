@@ -33,6 +33,7 @@ namespace Aeternal.FX
         static readonly Color SHIELD_COLOR = new Color(0.4f, 0.85f, 1f);
         static readonly Color STATUS_COLOR = new Color(1f, 0.75f, 0.3f);
         static readonly Color MISS_COLOR = new Color(0.8f, 0.8f, 0.8f);
+        static readonly Color REFUSE_COLOR = new Color(1f, 0.55f, 0.35f);
 
         private Canvas fxCanvas;
         private ImpactFX impact;
@@ -123,6 +124,7 @@ namespace Aeternal.FX
             if (enemyHealth != null)
             {
                 enemyHealth.OnDamageTaken += OnEnemyDamaged;
+                enemyHealth.OnWeaknessHit += OnEnemyWeaknessHit;
                 enemyHealth.OnHealed += OnEnemyHealed;
                 enemyHealth.OnShieldChanged += OnEnemyShieldChanged;
                 enemyHealth.OnDeathLocal += OnEnemyDied;
@@ -154,6 +156,7 @@ namespace Aeternal.FX
             if (enemyHealth != null)
             {
                 enemyHealth.OnDamageTaken -= OnEnemyDamaged;
+                enemyHealth.OnWeaknessHit -= OnEnemyWeaknessHit;
                 enemyHealth.OnHealed -= OnEnemyHealed;
                 enemyHealth.OnShieldChanged -= OnEnemyShieldChanged;
                 enemyHealth.OnDeathLocal -= OnEnemyDied;
@@ -219,13 +222,57 @@ namespace Aeternal.FX
         }
 
         private void OnPlayerDied() => impact.Death(playerSprite);
-        private void OnEnemyDied() => impact.Death(enemySprite);
+        private void OnEnemyDied()
+        {
+            impact.Death(enemySprite);
+            var run = Aeternal.Core.RunManager.Instance;
+            var encounter = run != null && run.HasActiveRun ? run.CurrentEncounter : null;
+            if (encounter != null && encounter.isBoss) StartCoroutine(BossFall());
+        }
+
+        /// <summary>
+        /// A boss going down gets its own moment: the action slows, the screen flashes, the
+        /// ground shakes and a second burst goes off. Only slows time it finds running normally
+        /// and only restores the speed it set, so it never fights the pause menu.
+        /// </summary>
+        private IEnumerator BossFall()
+        {
+            const float slow = 0.3f, seconds = 0.9f;
+            StartCoroutine(ScreenFlash(new Color(1f, 1f, 1f, 0.6f), 0.5f));
+            Shake(impact.BigHitShake * 1.5f);
+            bool slowed = Time.timeScale == 1f;
+            if (slowed) Time.timeScale = slow;
+            yield return new WaitForSecondsRealtime(seconds * 0.5f);
+            impact.Death(enemySprite);
+            Shake(impact.BigHitShake);
+            yield return new WaitForSecondsRealtime(seconds * 0.5f);
+            if (slowed && Time.timeScale == slow) Time.timeScale = 1f;
+        }
+
+        /// <summary>A refused action (not enough Action Points, stunned): the reason over the player's head.</summary>
+        public void Refuse(string reason)
+        {
+            SpawnFloatAtWorld(PlayerPos(), reason, REFUSE_COLOR, 30);
+            Aeternal.Audio.GameAudio.Play(Aeternal.Audio.Sfx.Refuse);
+        }
+
+        /// <summary>Shield lost to a blow: the amount absorbed, and shards when the last of it goes.</summary>
+        private void ShieldLost(Vector3 at, SpriteRenderer body, int lost, int left, TurnState blowPhase)
+        {
+            // Shield also runs out on its own between rounds; only a blow in the attacker's phase counts.
+            if (combat == null || combat.turnManager == null || combat.turnManager.currentState != blowPhase) return;
+            SpawnFloatAtWorld(at, left > 0 ? $"-{lost} Shield" : "SHIELD BROKEN", SHIELD_COLOR, 30);
+            if (left == 0) impact.ShieldBreak(body);
+        }
+        private void OnEnemyWeaknessHit() =>
+            SpawnFloatAtWorld(EnemyPos() + Vector3.up * 0.6f, "WEAK!", BattlefieldStyle.Load().weaknessColor, 40);
         private void OnPlayerDodged() => SpawnFloatAtWorld(PlayerPos(), "DODGED!", SHIELD_COLOR, 36);
 
         private void OnPlayerShieldChanged(int total)
         {
             int diff = total - lastPlayerShield;
             lastPlayerShield = total;
+            if (diff < 0) ShieldLost(PlayerPos(), playerSprite, -diff, total, TurnState.EnemyPhase);
             if (diff <= 0) return;
             SpawnFloatAtWorld(PlayerPos(), $"+{diff} Shield", SHIELD_COLOR, 30);
             impact.Shield(playerSprite);
@@ -235,6 +282,7 @@ namespace Aeternal.FX
         {
             int diff = total - lastEnemyShield;
             lastEnemyShield = total;
+            if (diff < 0) ShieldLost(EnemyPos(), enemySprite, -diff, total, TurnState.PlayerPhase);
             if (diff <= 0) return;
             SpawnFloatAtWorld(EnemyPos(), $"+{diff} Shield", SHIELD_COLOR, 30);
             impact.Shield(enemySprite);
@@ -255,8 +303,48 @@ namespace Aeternal.FX
         private void OnDeckShifted(string deckName)
         {
             if (suppressNextShiftBanner) { suppressNextShiftBanner = false; return; }
-            ShowBanner($"SHIFTED TO {deckName.ToUpperInvariant()}", new Color(0.75f, 0.6f, 1f));
-            StartCoroutine(ScreenFlash(new Color(1f, 1f, 1f, 0.35f), 0.25f));
+            var theme = BattlefieldStyle.Load().ThemeFor(deckName);
+            ShowBanner($"SHIFTED TO {deckName.ToUpperInvariant()}", theme.color);
+            StartCoroutine(ScreenFlash(new Color(theme.color.r, theme.color.g, theme.color.b, 0.3f), 0.25f));
+            impact.ShiftIn(playerSprite, theme);
+            if (theme.look == ShiftLook.Forge) Shake(SHAKE_MAG);
+        }
+
+        /// <summary>
+        /// A god's deck awakening at its blessing: the same flash, burst and sound as Shifting to
+        /// that deck, so the returned power is recognised.
+        /// </summary>
+        public void PlayAwakening(string deckName)
+        {
+            var theme = BattlefieldStyle.Load().ThemeFor(deckName);
+            ShowBanner($"{deckName.ToUpperInvariant()} AWAKENS", theme.color);
+            StartCoroutine(ScreenFlash(new Color(theme.color.r, theme.color.g, theme.color.b, 0.45f), 0.5f));
+            impact.ShiftIn(playerSprite, theme);
+            Aeternal.Audio.GameAudio.Play(theme.look == ShiftLook.Lightning ? Aeternal.Audio.Sfx.ShiftLightning
+                : theme.look == ShiftLook.Wave ? Aeternal.Audio.Sfx.ShiftWave
+                : theme.look == ShiftLook.Forge ? Aeternal.Audio.Sfx.ShiftForge : Aeternal.Audio.Sfx.Shift);
+        }
+
+        /// <summary>
+        /// A boss's entrance: its region's element bursts around it (deckName is the god's deck;
+        /// null for a boss without one, which gets a dark flash only), with a flash and a shake.
+        /// </summary>
+        public void PlayEntrance(string deckName)
+        {
+            Shake(impact.BigHitShake);
+            if (string.IsNullOrEmpty(deckName))
+            {
+                StartCoroutine(ScreenFlash(new Color(0f, 0f, 0f, 0.6f), 0.7f));
+                Aeternal.Audio.GameAudio.Play(Aeternal.Audio.Sfx.BossEntrance);
+                return;
+            }
+            var theme = BattlefieldStyle.Load().ThemeFor(deckName);
+            StartCoroutine(ScreenFlash(new Color(theme.color.r, theme.color.g, theme.color.b, 0.3f), 0.4f));
+            impact.ShiftIn(enemySprite, theme);
+            Aeternal.Audio.GameAudio.Play(Aeternal.Audio.Sfx.BossEntrance);
+            Aeternal.Audio.GameAudio.Play(theme.look == ShiftLook.Lightning ? Aeternal.Audio.Sfx.ShiftLightning
+                : theme.look == ShiftLook.Wave ? Aeternal.Audio.Sfx.ShiftWave
+                : theme.look == ShiftLook.Forge ? Aeternal.Audio.Sfx.ShiftForge : Aeternal.Audio.Sfx.Shift);
         }
 
         /// <summary>Called by CardUI when a card is played: a ghost of the card flies at the enemy.</summary>
@@ -324,8 +412,9 @@ namespace Aeternal.FX
 
         private void Shake(float magnitude)
         {
+            magnitude *= Aeternal.UI.GameSettings.ShakeScale;   // the player's screen shake setting
             var cam = Camera.main;
-            if (cam == null) return;
+            if (cam == null || magnitude <= 0f) return;
             if (shakeRoutine != null) { StopCoroutine(shakeRoutine); cam.transform.localPosition = shakeBasePos; }
             shakeRoutine = StartCoroutine(ShakeRoutine(cam, magnitude));
         }
@@ -414,6 +503,7 @@ namespace Aeternal.FX
         private IEnumerator ScreenFlash(Color color, float duration)
         {
             if (fxCanvas == null) yield break;
+            color.a *= Aeternal.UI.GameSettings.FlashScale;      // the player's reduced flashing setting
             var go = new GameObject("ScreenFlash", typeof(RectTransform), typeof(Image));
             go.transform.SetParent(fxCanvas.transform, false);
             var rt = go.GetComponent<RectTransform>();

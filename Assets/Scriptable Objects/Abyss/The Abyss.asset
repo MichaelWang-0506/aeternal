@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: The Abyss
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Encounters.MapData
   regionName: The Abyss
+  battleMusic: 6
   shardName: Storm Shard
   backgroundTint: {r: 0.17, g: 0.12, b: 0.28, a: 1}
   ambience: 0

@@ -15,6 +15,7 @@ MonoBehaviour:
   encounterId: zeus_trial
   displayName: Zeus
   isBoss: 1
+  bossTitle: The Sky's Own Test
   isElite: 0
   stormy: 1
   stats: {fileID: 11400000, guid: 7cc99df8657349bba5bb2da22c8acb4b, type: 2}

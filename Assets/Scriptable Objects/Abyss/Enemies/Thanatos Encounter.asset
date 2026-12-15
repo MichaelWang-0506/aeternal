@@ -15,6 +15,7 @@ MonoBehaviour:
   encounterId: thanatos_rematch
   displayName: "Thanatos"
   isBoss: 1
+  bossTitle: Death Itself
   isElite: 0
   stormy: 0
   stats: {fileID: 11400000, guid: 36364130de065d75825c1d3a1dfcaba4, type: 2}

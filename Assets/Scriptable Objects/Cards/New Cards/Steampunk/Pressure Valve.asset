@@ -15,7 +15,7 @@ MonoBehaviour:
   id: pressure_valve
   title: 
   description: "Draw 1 card."
-  artwork: {fileID: -3138956713025092319, guid: a774460cea57f2644ae0243414c08f84, type: 3}
+  artwork: {fileID: -3138956713025092319, guid: 3ce07910a2f355a9b27c2e3fc722c2ae, type: 3}
   costAP: 0
   rarity: 1
   effects:

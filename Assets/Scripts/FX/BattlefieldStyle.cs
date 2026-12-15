@@ -1,7 +1,21 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Aeternal.FX
 {
+    /// <summary>The effect played when a deck is Shifted into.</summary>
+    public enum ShiftLook { Gears, Lightning, Wave, Forge }
+
+    /// <summary>One deck's Shift identity: its colour in the HUD and the effect and sound of entering it.</summary>
+    [System.Serializable]
+    public class ShiftTheme
+    {
+        [Tooltip("A word in the deck's name, e.g. Zeus. Empty: the fallback theme.")]
+        public string deck = "";
+        public ShiftLook look = ShiftLook.Gears;
+        public Color color = Color.white;
+    }
+
     /// <summary>
     /// Look of the combat battlefield and the HUDs on its characters. Loaded by
     /// BattlefieldStyler from Resources/BattlefieldStyle; every value is a tuning knob.
@@ -96,13 +110,22 @@ namespace Aeternal.FX
         [Range(0f, 0.5f)] public float hudTextOutline = 0.25f;
         [Tooltip("Gap between the sprite and its HUD / intent marker, in world units.")]
         public float hudGap = 0.05f;
-        public int hudSortingOrder = 10;
+        [Tooltip("Above the attack chevrons and hit effects (15), below damage badges and preview tags (20+).")]
+        public int hudSortingOrder = 18;
+        [Tooltip("Plate behind a character's name and health bar.")]
+        public Color hudPlateColor = new Color(0.03f, 0.03f, 0.05f, 0.78f);
         public string playerLabel = "YOU";
         public Color playerBarColor = new Color(0.36f, 0.82f, 0.4f, 1f);
         public Color enemyBarColor = new Color(0.9f, 0.3f, 0.26f, 1f);
         public Color shieldBarColor = new Color(0.42f, 0.7f, 1f, 1f);
         public Color barBackColor = new Color(0f, 0f, 0f, 0.75f);
         public Color intentColor = new Color(1f, 0.55f, 0.35f, 1f);
+        [Tooltip("A boss's charged attack (Thunderbolt, Tidal Wave): its beams, marks and name on the struck squares.")]
+        public Color chargedColor = new Color(1f, 0.92f, 0.4f, 1f);
+        [Tooltip("The WEAK badge on an enemy's HUD and the WEAK! text when its weakness is struck.")]
+        public Color weaknessColor = new Color(1f, 0.92f, 0.4f, 1f);
+        [Tooltip("The mark and SAFE tag on the one square a charged attack spares.")]
+        public Color safeSquareColor = new Color(0.45f, 1f, 0.55f, 1f);
         [Tooltip("Colour of the ELITE tag before an elite enemy's name.")]
         public Color eliteLabelColor = new Color(1f, 0.8f, 0.3f, 1f);
         [Tooltip("Pulsing aura behind elite enemies, so they read as a bigger threat at a glance.")]
@@ -239,6 +262,50 @@ namespace Aeternal.FX
         public Color dodgeColor = new Color(0.45f, 0.9f, 1f, 1f);
         public Color corrosionColor = new Color(0.7f, 0.9f, 0.25f, 1f);
         public Color burnColor = new Color(1f, 0.5f, 0.15f, 1f);
+
+        [Header("Clock dial (Chronus's clock, drawn on the arena floor)")]
+        [Tooltip("Muted metal: decoration must stay quieter than the squares and the attack markers.")]
+        public Color clockColor = new Color(0.17f, 0.11f, 0.06f, 1f);
+        [Tooltip("The two hands and the hub: brass, so they read on the stone without competing with the red attack markers.")]
+        public Color clockHandColor = new Color(0.8f, 0.6f, 0.25f, 1f);
+        [Tooltip("How much of the region's colour the dial takes.")]
+        [Range(0f, 1f)] public float clockRegionTint = 0.2f;
+        [Tooltip("Where the Roman numerals sit, as a fraction of the arena's radius.")]
+        public float clockNumeralRadius = 0.72f;
+        [Tooltip("Numeral size, as a fraction of the arena's radius.")]
+        public float clockNumeralSize = 1.7f;
+        [Tooltip("The cog ring's radius, as a fraction of the distance from the centre to a square.")]
+        public float clockCogSize = 0.52f;
+        [Tooltip("Degrees per second the cog ring turns.")]
+        public float clockCogSpeed = 5f;
+        [Tooltip("Seconds the hour hand takes to settle on the player's square.")]
+        public float clockHandSettle = 0.25f;
+        [Tooltip("Degrees per second the second hand is thrown forward by a Divine Shift.")]
+        public float clockShiftWhirl = 900f;
+        [Tooltip("When the player dies the hands run backwards: starting speed (degrees per second) and duration.")]
+        public float clockRewindSpeed = 1400f;
+        public float clockRewindSeconds = 2.2f;
+
+        [Header("Divine Shift")]
+        [Tooltip("How far the AP / DF well drops in the bottom-left console to make room for the Shift block above it.")]
+        public float shiftBlockLift = 85f;
+        [Tooltip("Each deck's colour and Shift effect, matched by a word in the deck's name. The last entry is the fallback.")]
+        public List<ShiftTheme> shiftThemes = new List<ShiftTheme>
+        {
+            new ShiftTheme { deck = "Zeus", look = ShiftLook.Lightning, color = new Color(1f, 0.86f, 0.35f, 1f) },
+            new ShiftTheme { deck = "Poseidon", look = ShiftLook.Wave, color = new Color(0.3f, 0.85f, 0.85f, 1f) },
+            new ShiftTheme { deck = "Hephaestus", look = ShiftLook.Forge, color = new Color(1f, 0.5f, 0.18f, 1f) },
+            new ShiftTheme { deck = "", look = ShiftLook.Gears, color = new Color(0.85f, 0.62f, 0.3f, 1f) },
+        };
+
+        /// <summary>The Shift theme of a deck, by name ("Zeus", "Poseidon", ...); the last theme when none matches.</summary>
+        public ShiftTheme ThemeFor(string deckName)
+        {
+            foreach (var theme in shiftThemes)
+                if (!string.IsNullOrEmpty(theme.deck) && !string.IsNullOrEmpty(deckName)
+                    && deckName.IndexOf(theme.deck, System.StringComparison.OrdinalIgnoreCase) >= 0) return theme;
+            return shiftThemes.Count > 0 ? shiftThemes[shiftThemes.Count - 1] : new ShiftTheme();
+        }
 
         /// <summary>Terrain colour in the current region: the region's own, or this style's.</summary>
         public Color TerrainColor

@@ -42,7 +42,9 @@ namespace Aeternal.UI
         GameObject tutorialPanel;
         // Shown on the New Game choices while a saved run exists.
         GameObject replaceWarning;
-        TMP_Text volumeLabel;
+        /// <summary>Height of a row on the settings page: nine rows have to fit the box.</summary>
+        const float SettingsRow = 52f;
+        TMP_Text volumeLabel, musicLabel, effectsLabel, muteLabel, shakeLabel, flashLabel;
         TMP_Text fullscreenLabel;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -126,6 +128,14 @@ namespace Aeternal.UI
             scaler.matchWidthOrHeight = 0.5f;
             var root = canvasGo.transform;
 
+            // The version, bottom right: testers quote it in their reports.
+            var version = MakeText(root, $"v{Application.version}", 24f);
+            version.color = new Color(1f, 1f, 1f, 0.5f);
+            version.alignment = TextAlignmentOptions.BottomRight;
+            version.rectTransform.anchorMin = version.rectTransform.anchorMax = version.rectTransform.pivot = new Vector2(1f, 0f);
+            version.rectTransform.anchoredPosition = new Vector2(-24f, 16f);
+            version.rectTransform.sizeDelta = new Vector2(300f, 36f);
+
             // Main column, under the title.
             menu = Column("Menu", root, new Vector2(0f, -60f), 18f);
             MakeButton(menu.transform, "New Game", NewGame, primary: true);
@@ -140,10 +150,17 @@ namespace Aeternal.UI
             MakeButton(menu.transform, "Quit", Quit);
 
             settingsPanel = Modal("Settings", root, "SETTINGS");
-            var settings = Column("Rows", settingsPanel.transform, new Vector2(0f, -30f), 14f);
-            volumeLabel = Stepper(settings.transform, () => ChangeVolume(-GameSettings.VolumeStep), () => ChangeVolume(GameSettings.VolumeStep));
-            fullscreenLabel = MakeButton(settings.transform, "", ToggleFullscreen).GetComponentInChildren<TMP_Text>();
-            MakeButton(settings.transform, "Back", ShowMenu);
+            var settings = Column("Rows", settingsPanel.transform, new Vector2(0f, -45f), 6f);
+            volumeLabel = Stepper(settings.transform, SettingsRow, () => ChangeVolume(-GameSettings.VolumeStep), () => ChangeVolume(GameSettings.VolumeStep));
+            musicLabel = Stepper(settings.transform, SettingsRow, () => { GameSettings.ChangeMusic(-GameSettings.VolumeStep); RefreshSettings(); },
+                () => { GameSettings.ChangeMusic(GameSettings.VolumeStep); RefreshSettings(); });
+            effectsLabel = Stepper(settings.transform, SettingsRow, () => { GameSettings.ChangeEffects(-GameSettings.VolumeStep); RefreshSettings(); },
+                () => { GameSettings.ChangeEffects(GameSettings.VolumeStep); RefreshSettings(); Aeternal.Audio.GameAudio.Play(Aeternal.Audio.Sfx.Click); });
+            muteLabel = MakeButton(settings.transform, "", () => { GameSettings.ToggleMute(); RefreshSettings(); }, height: SettingsRow).GetComponentInChildren<TMP_Text>();
+            fullscreenLabel = MakeButton(settings.transform, "", ToggleFullscreen, height: SettingsRow).GetComponentInChildren<TMP_Text>();
+            shakeLabel = MakeButton(settings.transform, "", () => { GameSettings.CycleShake(); RefreshSettings(); }, height: SettingsRow).GetComponentInChildren<TMP_Text>();
+            flashLabel = MakeButton(settings.transform, "", () => { GameSettings.ToggleFlashing(); RefreshSettings(); }, height: SettingsRow).GetComponentInChildren<TMP_Text>();
+            MakeButton(settings.transform, "Back", ShowMenu, height: SettingsRow);
             RefreshSettings();
 
             creditsPanel = Modal("Credits", root, "CREDITS");
@@ -229,6 +246,11 @@ namespace Aeternal.UI
         {
             volumeLabel.text = GameSettings.VolumeLabel;
             fullscreenLabel.text = GameSettings.FullscreenLabel(Screen.fullScreen);
+            muteLabel.text = GameSettings.MuteLabel;
+            musicLabel.text = GameSettings.MusicLabel;
+            effectsLabel.text = GameSettings.EffectsLabel;
+            shakeLabel.text = GameSettings.ShakeLabel;
+            flashLabel.text = GameSettings.FlashLabel;
         }
 
         // ------------------------------------------------------------------
@@ -285,7 +307,7 @@ namespace Aeternal.UI
         }
 
         /// <summary>"[-]  label  [+]" row; returns the label.</summary>
-        static TMP_Text Stepper(Transform parent, Action down, Action up)
+        static TMP_Text Stepper(Transform parent, float height, Action down, Action up)
         {
             var row = new GameObject("Stepper", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             row.transform.SetParent(parent, false);
@@ -294,10 +316,10 @@ namespace Aeternal.UI
             layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandWidth = layout.childForceExpandHeight = false;
             layout.spacing = 12f;
-            MakeButton(row.transform, "-", down, width: 76f);
+            MakeButton(row.transform, "-", down, width: 76f, height: height);
             var label = MakeText(row.transform, "", 34f);
-            AddSize(label.gameObject, 296f, 76f);
-            MakeButton(row.transform, "+", up, width: 76f);
+            AddSize(label.gameObject, 296f, height);
+            MakeButton(row.transform, "+", up, width: 76f, height: height);
             return label;
         }
 

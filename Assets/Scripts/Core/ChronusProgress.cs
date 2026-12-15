@@ -13,6 +13,8 @@ namespace Aeternal.Core
 
         public int version = CurrentVersion;
         public int aether;
+        /// <summary>Runs that ended with the last boss beaten.</summary>
+        public int runsWon;
         public List<SavedChronusLevel> levels = new List<SavedChronusLevel>();
     }
 
@@ -53,6 +55,7 @@ namespace Aeternal.Core
             if (data != null)
             {
                 Aether = Mathf.Max(0, data.aether);
+                RunsWon = Mathf.Max(0, data.runsWon);
                 foreach (var saved in data.levels)
                     if (saved != null && !string.IsNullOrEmpty(saved.id)) levels[saved.id] = saved.level;
             }
@@ -64,6 +67,28 @@ namespace Aeternal.Core
 
         /// <summary>Aether banked from ended runs and not yet spent.</summary>
         public int Aether { get; private set; }
+
+        /// <summary>Levels bought across all bonuses: 0 on a fresh profile.</summary>
+        public int TotalLevels
+        {
+            get
+            {
+                int total = 0;
+                foreach (var bonus in bonuses) total += Level(bonus);
+                return total;
+            }
+        }
+
+        /// <summary>Runs won on this profile.</summary>
+        public int RunsWon { get; private set; }
+
+        /// <summary>Counts a won run; true if it is the profile's first.</summary>
+        public bool RecordWin()
+        {
+            RunsWon++;
+            Save();
+            return RunsWon == 1;
+        }
 
         /// <summary>Adds a run's Aether to the bank.</summary>
         public void Bank(int amount)
@@ -95,6 +120,7 @@ namespace Aeternal.Core
             Aether -= cost;
             levels[bonus.id] = Level(bonus) + 1;
             Save();
+            PlaytestLog.Write("upgrade", ("bonus", bonus.id), ("level", Level(bonus)), ("cost", cost), ("aetherLeft", Aether));
             return true;
         }
 
@@ -111,6 +137,7 @@ namespace Aeternal.Core
         public void Reset()
         {
             Aether = 0;
+            RunsWon = 0;
             levels.Clear();
             Save();
         }
@@ -118,7 +145,7 @@ namespace Aeternal.Core
         /// <summary>The progress as save data.</summary>
         public ChronusSaveData Capture()
         {
-            var data = new ChronusSaveData { aether = Aether };
+            var data = new ChronusSaveData { aether = Aether, runsWon = RunsWon };
             foreach (var pair in levels) data.levels.Add(new SavedChronusLevel { id = pair.Key, level = pair.Value });
             return data;
         }

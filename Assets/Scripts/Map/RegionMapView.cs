@@ -250,6 +250,12 @@ namespace Aeternal.Map
             var button = go.GetComponent<Button>();
             button.interactable = available;
             button.onClick.AddListener(() => Choose(node));
+            if (!cleared)
+            {
+                var info = go.AddComponent<HoverInfo>();
+                info.onEnter = () => ShowNodeInfo(node, rect);
+                info.onExit = HideNodeInfo;
+            }
 
             var group = go.AddComponent<CanvasGroup>();
             if (cleared)
@@ -296,6 +302,106 @@ namespace Aeternal.Map
             img.color = data.type == MapNodeType.Rest ? new Color(1f, 0.55f, 0.15f) : Gold;
         }
 
+        // ------------------------------------------------------------------
+        // Route information: what a node holds, shown while the pointer is on it
+        // ------------------------------------------------------------------
+
+        RectTransform infoPanel;
+        TMP_Text nodeInfoText;
+
+        /// <summary>What the hovered node holds, in a panel beside it.</summary>
+        void ShowNodeInfo(RunMapNode node, RectTransform nodeRect)
+        {
+            if (infoPanel == null)
+            {
+                infoPanel = Rect("Node Info", nodeRect.parent);
+                var back = infoPanel.gameObject.AddComponent<Image>();
+                back.color = new Color(0.06f, 0.05f, 0.07f, 0.96f);
+                back.raycastTarget = false;
+                var edge = infoPanel.gameObject.AddComponent<Outline>();
+                edge.effectColor = new Color(Gold.r, Gold.g, Gold.b, 0.7f);
+                edge.effectDistance = new Vector2(2f, -2f);
+                nodeInfoText = Text(infoPanel, "", 22f, Color.white);
+                nodeInfoText.alignment = TextAlignmentOptions.TopLeft;
+                var textRect = Stretch(nodeInfoText.rectTransform);
+                textRect.offsetMin = new Vector2(14f, 10f);
+                textRect.offsetMax = new Vector2(-14f, -10f);
+            }
+            nodeInfoText.text = NodeInfo(node);
+            const float Width = 330f;
+            float height = nodeInfoText.GetPreferredValues(nodeInfoText.text, Width - 28f, 0f).y + 22f;
+            Vector2 at = nodeRect.anchoredPosition;
+            float side = at.x >= 0f ? 1f : -1f; // open away from the middle, where no other node is covered
+            Place(infoPanel, at + new Vector2(side * (nodeRect.sizeDelta.x * 0.5f + Width * 0.5f + 14f), 0f), new Vector2(Width, height));
+            infoPanel.SetAsLastSibling();
+            infoPanel.gameObject.SetActive(true);
+        }
+
+        void HideNodeInfo()
+        {
+            if (infoPanel != null) infoPanel.gameObject.SetActive(false);
+        }
+
+        /// <summary>The route information of a node: who waits there and what it pays, or what the stop gives.</summary>
+        public string NodeInfo(RunMapNode node)
+        {
+            var map = run.CurrentMap;
+            string gold = ColorUtility.ToHtmlStringRGB(Gold);
+            string Title(string text) => $"<b><color=#{gold}>{text}</color></b>";
+            switch (node.type)
+            {
+                case MapNodeType.Enemy:
+                case MapNodeType.Elite:
+                case MapNodeType.Boss:
+                {
+                    var enemy = node.encounter;
+                    if (enemy == null) return Title(NodeLabel(node));
+                    string kind = node.type == MapNodeType.Boss ? "BOSS" : node.type == MapNodeType.Elite ? "ELITE" : "ENEMY";
+                    var lines = new List<string> { Title(enemy.displayName) + $"  <size=75%>{kind}</size>" };
+                    if (enemy.stats != null) lines.Add($"Health {enemy.stats.maxHealth}  ·  Hits for {enemy.baseDamage}");
+                    lines.AddRange(Traits(enemy).Select(t => $"<color=#FFB38A>- {t}</color>"));
+                    if (node.type == MapNodeType.Boss)
+                        lines.Add(map.blessingDeck != null ? $"Reward: the {map.blessingDeck.deckId} deck awakens" : "Reward: the way onward");
+                    else
+                    {
+                        var pay = node.type == MapNodeType.Elite ? map.eliteGoldReward : map.goldReward;
+                        int aether = node.type == MapNodeType.Elite ? map.eliteAetherReward : map.aetherReward;
+                        lines.Add($"Reward: a card, {pay.x}-{pay.y} gold, {aether} Aether");
+                    }
+                    return string.Join("\n", lines);
+                }
+                case MapNodeType.Rest:
+                    return Title("Rest") + $"\nRecover {map.restHeal} health.";
+                case MapNodeType.Shop:
+                    return Title("Merchant") + $"\nCards from {map.cardPrice - map.priceSpread} gold, card removal {map.removalPrice}, Aether {map.aetherPrice}.\nYou hold {run.Gold} gold.";
+                case MapNodeType.Treasure:
+                    return Title("Treasure") + "\nA free card, no fight.";
+                case MapNodeType.Event:
+                    return Title("Event") + "\nA choice, not a fight. It can cost health or pay well.";
+                default:
+                    return "";
+            }
+        }
+
+        /// <summary>What sets an enemy apart, in a few words each: what the player has to plan for.</summary>
+        static IEnumerable<string> Traits(Aeternal.Encounters.EncounterData enemy)
+        {
+            if (enemy.weakTo != Aeternal.Cards.DamageType.None && enemy.weaknessMultiplier > 1f)
+                yield return $"<color=#FFEB66>Weak to {enemy.weakTo}: x{enemy.weaknessMultiplier:0.#} damage</color>";
+            if (enemy.canAOE) yield return "Strikes several squares at once";
+            if (enemy.chargedAttackEvery > 0) yield return $"{Words(enemy.chargedAttackName)} every {enemy.chargedAttackEvery} rounds: one safe square";
+            if (enemy.terrainEvery > 0) yield return $"Raises a {Words(enemy.terrainName)} every {enemy.terrainEvery} rounds";
+            if (enemy.corrosiveAttackEvery > 0) yield return $"{Words(enemy.corrosiveAttackName)}: a hit costs you AP";
+            if (enemy.burnOnHit > 0) yield return $"Hits set you on fire ({enemy.burnOnHit} Burn)";
+            if (enemy.trackingChance > 0f) yield return "Some blows follow you one square";
+            if (enemy.guardShield > 0) yield return "Shields itself after a heavy round";
+            if (enemy.enrageDamageBonus > 0) yield return "Hits harder when wounded";
+        }
+
+        /// <summary>"CORAL WALL" as "Coral Wall".</summary>
+        static string Words(string shout) =>
+            System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase((shout ?? "").ToLowerInvariant());
+
         static Color NodeColor(MapNodeType type)
         {
             switch (type)
@@ -316,8 +422,8 @@ namespace Aeternal.Map
             switch (node.type)
             {
                 case MapNodeType.Boss: return node.encounter != null ? node.encounter.displayName.ToUpperInvariant() : "BOSS";
-                case MapNodeType.Elite: return "Elite";
-                case MapNodeType.Enemy: return "Enemy";
+                case MapNodeType.Elite: return node.encounter != null ? $"Elite: {node.encounter.displayName}" : "Elite";
+                case MapNodeType.Enemy: return node.encounter != null ? node.encounter.displayName : "Enemy";
                 case MapNodeType.Event: return "Event";
                 case MapNodeType.Rest: return "Rest";
                 case MapNodeType.Treasure: return "Treasure";

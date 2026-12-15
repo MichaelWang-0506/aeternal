@@ -15,6 +15,7 @@ MonoBehaviour:
   encounterId: poseidon
   displayName: Poseidon
   isBoss: 1
+  bossTitle: Lord of the Drowned Sea
   isElite: 0
   stormy: 0
   stats: {fileID: 11400000, guid: 3f205bbd30ee51bfac7bb188eebf1607, type: 2}

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: zeus_chain_lightning
   title: 
   description: "Deal 4 lightning damage twice."
-  artwork: {fileID: 4498156287151450404, guid: 428a04eb812b52742ab8c813aa2531d2, type: 3}
+  artwork: {fileID: 4498156287151450404, guid: 227c821fd8c75ac89104723d559afd31, type: 3}
   costAP: 2
   rarity: 1
   effects:

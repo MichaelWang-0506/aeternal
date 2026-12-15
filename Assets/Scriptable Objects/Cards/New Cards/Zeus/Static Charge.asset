@@ -15,7 +15,7 @@ MonoBehaviour:
   id: zeus_static_charge
   title: 
   description: "Gain 1 Divine Focus. Draw 1 card."
-  artwork: {fileID: -1522683365619553712, guid: 8edaa743b8dc5b046b30a35c7cfe3248, type: 3}
+  artwork: {fileID: -1522683365619553712, guid: 3fd51ae8384856be8ff61f241580341d, type: 3}
   costAP: 1
   rarity: 1
   effects:

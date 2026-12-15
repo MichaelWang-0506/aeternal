@@ -112,7 +112,8 @@ namespace Aeternal.FX
             if (playerHealth != null && playerVisual != null)
             {
                 CharacterHUD.Create(transform, playerVisual.GetComponentInChildren<SpriteRenderer>(), playerHealth,
-                    playerHealth.GetComponent<StatusManager>(), null, style.playerLabel, style.playerBarColor, style);
+                    playerHealth.GetComponent<StatusManager>(), null, style.playerLabel, style.playerBarColor, style)
+                    .laneCentre = enemy != null ? enemy.transform : null;
             }
             if (enemy != null)
             {
@@ -122,10 +123,10 @@ namespace Aeternal.FX
                 label = label.ToUpperInvariant();
                 var encounter = RunManager.Instance != null && RunManager.Instance.HasActiveRun
                     ? RunManager.Instance.CurrentEncounter : null;
-                if (encounter != null && encounter.isElite)
-                    label = $"<color=#{ColorUtility.ToHtmlStringRGB(style.eliteLabelColor)}>ELITE</color> {label}";
+                if (encounter != null && (encounter.isElite || encounter.isBoss))
+                    label = $"<color=#{ColorUtility.ToHtmlStringRGB(style.eliteLabelColor)}>{(encounter.isBoss ? "BOSS" : "ELITE")}</color> {label}";
                 CharacterHUD.Create(transform, enemy.GetComponentInChildren<SpriteRenderer>(), enemy.GetComponent<HealthComponent>(),
-                    enemy.GetComponent<StatusManager>(), enemy, label, style.enemyBarColor, style);
+                    enemy.GetComponent<StatusManager>(), enemy, label, style.enemyBarColor, style).laneCentre = enemy.transform;
             }
 
             // After the HUDs: they look the body sprite up with GetComponentInChildren.
@@ -374,6 +375,10 @@ namespace Aeternal.FX
             Place(side.transform, middle + Vector3.down * style.arenaThickness, radius * 2f);
             var floor = AddLayer(centre, "Arena Floor", ProceduralSprites.ArenaFloor(reach / radius), 1f, ArenaOrder, stone);
             Place(floor.transform, middle, radius * 2f);
+
+            var combat = FindFirstObjectByType<CombatManager>();
+            Color accent = map != null && map.terrainColor.a > 0f ? map.terrainColor : style.clockColor;
+            ClockDial.Create(transform, centre, middle, radius, reach, style, combat, accent);
         }
 
         void Place(Transform layer, Vector3 position, float worldSize)
@@ -511,6 +516,9 @@ namespace Aeternal.FX
 
             // A container in the panel becomes the HUD's root, so ShiftHUD still hides both
             // controls when this fight has nothing to shift to.
+            // The AP / DF well drops, and the Shift block (decks, button, cost and effect) takes the room above it.
+            panel.anchoredPosition += new Vector2(0f, -style.shiftBlockLift);
+            var lift = new Vector2(0f, style.shiftBlockLift);
             var row = new GameObject("Shift Controls", typeof(RectTransform));
             var rowRect = (RectTransform)row.transform;
             rowRect.SetParent(panel, false);
@@ -523,7 +531,7 @@ namespace Aeternal.FX
             var label = shift.deckLabel.rectTransform;
             label.SetParent(rowRect, false);
             label.anchorMin = label.anchorMax = label.pivot = new Vector2(0.5f, 0.5f);
-            label.anchoredPosition = style.deckLabelPosition;
+            label.anchoredPosition = style.deckLabelPosition + lift;
             label.sizeDelta = new Vector2(480f, 40f);
             shift.deckLabel.enableAutoSizing = true;
             shift.deckLabel.fontSizeMin = 16f;
@@ -533,8 +541,8 @@ namespace Aeternal.FX
             var button = (RectTransform)shift.shiftButton.transform;
             button.SetParent(rowRect, false);
             button.anchorMin = button.anchorMax = button.pivot = new Vector2(0.5f, 0.5f);
-            button.anchoredPosition = style.shiftButtonPosition;
-            button.sizeDelta = new Vector2(240f, 50f);
+            button.anchoredPosition = style.shiftButtonPosition + lift;
+            button.sizeDelta = new Vector2(420f, 50f);
         }
 
         /// <summary>Replaces the AP and DF text lines with rows of icons, in the same place.</summary>

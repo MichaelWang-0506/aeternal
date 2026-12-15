@@ -170,7 +170,11 @@ namespace Aeternal.Core
         {
             CurrentMap = map;
             TutorialPending = false;
-            if (map != null && !map.keepsProgress) LoopMap = map;
+            if (map != null && !map.keepsProgress)
+            {
+                LoopMap = map;
+                Stats = new RunStats(); // a new loop; a region that keeps progress keeps counting
+            }
             CurrentNodeIndex = -1;
             ClearedCount = 0;
             CurrentEncounter = null;
@@ -358,6 +362,8 @@ namespace Aeternal.Core
         public void ReportVictory(int remainingHealth)
         {
             CarriedHealth = Mathf.Max(1, remainingHealth);
+            Stats.enemiesDefeated++;
+            if (IsCurrentEncounterBoss) Stats.bossesDefeated++;
             LastAetherEarned = 0;
             if (CurrentMap != null)
             {
@@ -369,7 +375,44 @@ namespace Aeternal.Core
         }
 
         /// <summary>End the run after a defeat: Chronus's bonus page, then the loop starts over.</summary>
-        public void ReportDefeat() => EndRun(mainMenuSceneName);
+        public void ReportDefeat() => EndRun(mainMenuSceneName, false);
+
+        /// <summary>What has happened in the run so far (RunStats). Never null.</summary>
+        public RunStats Stats { get; private set; } = new RunStats();
+
+        /// <summary>The numbers of the run that ended last, for the run summary (null before any run ends).</summary>
+        public static RunStats LastRun { get; private set; }
+
+        private void Update()
+        {
+            if (HasActiveRun) Stats.seconds += Time.deltaTime;
+        }
+
+        void LogRunEnd(string outcome, RunStats stats) =>
+            PlaytestLog.Write("run", ("outcome", outcome), ("region", stats.regionName ?? ""), ("defeatedBy", stats.defeatedBy ?? ""),
+                ("regionsCleared", stats.regionsCleared), ("enemiesDefeated", stats.enemiesDefeated), ("bossesDefeated", stats.bossesDefeated),
+                ("cardsPlayed", stats.cardsPlayed), ("shifts", stats.shifts), ("damageDealt", stats.damageDealt),
+                ("damageAvoided", stats.damageAvoided), ("aetherBanked", stats.aetherBanked), ("seconds", stats.seconds),
+                ("decks", stats.finalDecks ?? ""), ("deckSize", stats.deckSize), ("chronusLevels", ChronusProgress.Current.TotalLevels));
+
+        /// <summary>The finished run's numbers with how it ended, kept in LastRun.</summary>
+        private void CloseStats(bool victory, int banked)
+        {
+            var stats = Stats.Copy();
+            stats.victory = victory;
+            stats.regionName = CurrentMap != null ? CurrentMap.regionName : "";
+            stats.defeatedBy = !victory && CurrentEncounter != null ? CurrentEncounter.displayName : "";
+            stats.regionsTotal = 0;
+            for (var map = LoopMap; map != null && stats.regionsTotal < 32; map = map.nextMap) stats.regionsTotal++;
+            var names = new List<string>();
+            foreach (var deck in OwnedDecks()) names.Add(OwnedDeckName(deck));
+            stats.finalDecks = string.Join(", ", names);
+            stats.deckSize = RunDeck.Count;
+            stats.aetherBanked = banked;
+            stats.firstClear = victory && ChronusProgress.Current.RecordWin();
+            LastRun = stats;
+            LogRunEnd(victory ? "won" : "lost", stats);
+        }
 
         /// <summary>
         /// Shown when a run ends, before the next scene loads: it gets the Aether the run banked
@@ -383,9 +426,10 @@ namespace Aeternal.Core
         /// The run is over, lost or won: banks its Aether and clears it; then the interlude, and
         /// the loop starts a new run from LoopMap. fallbackScene loads only if there is no LoopMap.
         /// </summary>
-        private void EndRun(string fallbackScene)
+        private void EndRun(string fallbackScene, bool victory)
         {
             int banked = BankAether();
+            CloseStats(victory, banked);
             var loop = LoopMap;
             ResetRun();
             System.Action proceed = () =>
@@ -401,6 +445,10 @@ namespace Aeternal.Core
         /// <summary>The player gave the run up: its Aether is banked, with no bonus page.</summary>
         public void AbandonRun()
         {
+            var stats = Stats.Copy();
+            stats.regionName = CurrentMap != null ? CurrentMap.regionName : "";
+            stats.aetherBanked = Aether;
+            LogRunEnd("abandoned", stats);
             BankAether();
             ResetRun();
         }
@@ -417,7 +465,9 @@ namespace Aeternal.Core
         /// <summary>Add a rewarded card to the run deck.</summary>
         public void AddCardToDeck(CardData card)
         {
-            if (card != null) RunDeck.Add(card);
+            if (card == null) return;
+            RunDeck.Add(card);
+            PlaytestLog.Write("card-taken", ("card", card.DisplayName), ("region", CurrentMap != null ? CurrentMap.regionName : ""), ("deckSize", RunDeck.Count));
         }
 
         /// <summary>
@@ -440,6 +490,7 @@ namespace Aeternal.Core
 
             bool wasBoss = IsCurrentEncounterBoss;
             bool wasLast = CurrentMap != null && CurrentNodeIndex >= CurrentMap.encounters.Count - 1;
+            if (wasBoss || wasLast) Stats.regionsCleared++;
 
             if ((wasBoss || wasLast) && CurrentMap.nextMap != null)
             {
@@ -450,7 +501,7 @@ namespace Aeternal.Core
                 string next = (CurrentMap != null && !string.IsNullOrEmpty(CurrentMap.onRegionClearedScene))
                     ? CurrentMap.onRegionClearedScene
                     : mainMenuSceneName;
-                EndRun(next);
+                EndRun(next, true);
             }
             else
             {
@@ -562,6 +613,7 @@ namespace Aeternal.Core
             OpeningShown = false;
             Gold = 0;
             Aether = 0;
+            Stats = new RunStats();
         }
 
         // ------------------------------------------------------------------
@@ -589,6 +641,7 @@ namespace Aeternal.Core
                 playerMaxHealth = PlayerMaxHealth,
                 gold = Gold,
                 aether = Aether,
+                stats = Stats.Copy(),
                 clearedCount = ClearedCount,
                 currentNodeIndex = CurrentNodeIndex,
                 currentEncounter = RunCatalog.EncounterKey(CurrentEncounter),
@@ -641,6 +694,7 @@ namespace Aeternal.Core
             PlayerMaxHealth = data.playerMaxHealth;
             Gold = data.gold;
             Aether = data.aether;
+            Stats = data.stats != null ? data.stats.Copy() : new RunStats();
             ClearedCount = data.clearedCount;
             CurrentNodeIndex = data.currentNodeIndex;
             CurrentEncounter = catalog.Encounter(data.currentEncounter, map);

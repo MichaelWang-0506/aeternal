@@ -65,12 +65,14 @@ namespace Aeternal.Cards
         {
             public int health, max, shield;
             public bool dodge, invulnerable, overheal, exists;
+            HealthComponent weakness;   // the real body, asked what it is weak to
 
             public Body(GameObject go)
             {
                 var hc = go != null ? go.GetComponent<HealthComponent>() : null;
                 if (hc == null) return;
                 exists = true;
+                weakness = hc;
                 health = hc.getHealth;
                 max = hc.GetMaxHealth();
                 shield = hc.GetTotalShield();
@@ -80,12 +82,13 @@ namespace Aeternal.Cards
                 dodge = sm != null && sm.HasStatusBehavior(StatusEffectBehavior.Dodge);
             }
 
-            /// <summary>Same order as HealthComponent.TakeDamage: Dodge, then shields (not for True damage), then health.</summary>
+            /// <summary>Same order as HealthComponent.TakeDamage: Dodge, the weakness multiplier, then shields (not for True damage), then health.</summary>
             public void Hit(int amount, DamageType type, out int healthLoss, out int shieldLoss)
             {
                 healthLoss = shieldLoss = 0;
                 if (!exists || invulnerable) return;
                 if (dodge) { dodge = false; return; }
+                amount = weakness.Weakened(amount, type);
                 if (type != DamageType.True)
                 {
                     shieldLoss = Mathf.Min(shield, amount);
@@ -97,13 +100,21 @@ namespace Aeternal.Cards
         }
 
         /// <summary>Forecasts one card for the current state of the fight. terrain may be null.</summary>
-        public static CardForecast For(CardData card, GameObject caster, GameObject enemy, BattlefieldTerrain terrain)
+        public static CardForecast For(CardData card, GameObject caster, GameObject enemy, BattlefieldTerrain terrain) =>
+            card == null ? new CardForecast() : ForEffects(card.effects, card.costAP, caster, enemy, terrain);
+
+        /// <summary>
+        /// Forecasts a list of effects resolved in order (a card's, or a Divine Shift's) for the
+        /// current state of the fight. costAP 0 for effects that cost no Action Points.
+        /// </summary>
+        public static CardForecast ForEffects(IEnumerable<EffectPayload> effects, int costAP, GameObject caster, GameObject enemy,
+                                              BattlefieldTerrain terrain)
         {
             var f = new CardForecast();
-            if (card == null || caster == null) return f;
+            if (effects == null || caster == null) return f;
 
             var resources = caster.GetComponent<Resources.ResourceComponent>();
-            f.affordable = resources == null || resources.currentAP >= card.costAP;
+            f.affordable = resources == null || resources.currentAP >= costAP;
             var casterStatus = caster.GetComponent<StatusManager>();
             f.canAct = casterStatus == null || casterStatus.CanAct();
 
@@ -123,7 +134,7 @@ namespace Aeternal.Cards
             bool cannotDie = EncounterStoryDirector.IsScriptedDeathFight;
             f.inevitable = EncounterStoryDirector.DeathBlowArmed;
 
-            foreach (var eff in card.effects)
+            foreach (var eff in effects)
             {
                 if (eff == null) continue;
                 if (eff.condition == EffectCondition.TerrainBehindEnemy && (square < 0 || !walls[(square + 2) % 4])) continue;

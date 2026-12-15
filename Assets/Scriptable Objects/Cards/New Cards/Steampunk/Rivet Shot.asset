@@ -15,7 +15,7 @@ MonoBehaviour:
   id: rivet_shot
   title: 
   description: "Deal 5 damage."
-  artwork: {fileID: -8360918984153265580, guid: 76e7dda682773f64ea7c1fa6ec586aaa, type: 3}
+  artwork: {fileID: -8360918984153265580, guid: 1e80a67bfa0252e88f2b548c259bb9f0, type: 3}
   costAP: 1
   rarity: 0
   effects:

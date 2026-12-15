@@ -20,6 +20,8 @@ MonoBehaviour:
   stats: {fileID: 11400000, guid: f720a1f02ffe5723a5f1125d212439a4, type: 2}
   baseDamage: 5
   damageType: 0
+  weakTo: 3
+  weaknessMultiplier: 1.5
   canAOE: 0
   turnsBetweenAttacks: 1
   sprite: {fileID: -2011081452543692480, guid: dc8e0e56f53f57eaa9f61737e6ae94de, type: 3}

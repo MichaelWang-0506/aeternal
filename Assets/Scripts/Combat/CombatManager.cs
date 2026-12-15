@@ -58,6 +58,46 @@ namespace Aeternal.Combat
                 ? shiftSlots[activeShiftIndex].name : "";
         public bool CanShift => shiftSlots.Count > 1;
 
+        /// <summary>Fired when a Shift is refused, with the reason shown to the player.</summary>
+        public event Action<string> OnShiftRefused;
+        /// <summary>The deck in play, or null before combat is set up.</summary>
+        public DeckSlot ActiveSlot => shiftSlots.Count > 0 ? shiftSlots[activeShiftIndex] : null;
+        /// <summary>The deck the next Shift enters, or null when there is nothing to Shift to.</summary>
+        public DeckSlot NextSlot => shiftSlots.Count > 1 ? shiftSlots[(activeShiftIndex + 1) % shiftSlots.Count] : null;
+
+        /// <summary>Why a Shift can't happen right now, in the player's words; null when it can.</summary>
+        public string ShiftBlockedReason
+        {
+            get
+            {
+                if (shiftSlots.Count < 2) return "No other deck awakened yet";
+                if (isGameOver) return "The fight is over";
+                if (turnManager != null && turnManager.currentState != TurnState.PlayerPhase) return "Wait for your turn";
+                if (playerResources.currentDF < shiftCost) return $"Not enough Divine Focus (needs {shiftCost})";
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Everything the next Shift resolves, in order, with the Shift bonus already applied:
+        /// the active deck's shift-out effects, then the next deck's shift-in effects.
+        /// </summary>
+        public List<EffectPayload> NextShiftEffects()
+        {
+            var list = new List<EffectPayload>();
+            var from = ActiveSlot;
+            var to = NextSlot;
+            if (to == null) return list;
+            if (from.onShiftOut != null) foreach (var e in from.onShiftOut) list.Add(WithShiftBonus(e, from.shiftBonus));
+            if (to.onShiftIn != null) foreach (var e in to.onShiftIn) list.Add(WithShiftBonus(e, to.shiftBonus));
+            return list;
+        }
+
+        /// <summary>What the next Shift would do to both sides right now (no side effects).</summary>
+        public CardForecast ShiftForecast() =>
+            CardForecast.ForEffects(NextShiftEffects(), 0, playerHealth.gameObject, enemy != null ? enemy.gameObject : null,
+                                    BattlefieldTerrain.Current);
+
         [Header("Scene References")]
         public HealthComponent playerHealth;
         public ResourceComponent playerResources;
@@ -369,24 +409,15 @@ namespace Aeternal.Combat
         public bool ShiftToDeck(int index)
         {
             if (isGameOver) return false;
-            if (shiftSlots.Count < 2)
+            string blocked = ShiftBlockedReason;
+            if (blocked != null)
             {
-                Aeternal.UI.ActionLog.Instance?.AddMessage("No other deck to shift to");
+                Aeternal.UI.ActionLog.Instance?.AddMessage(blocked);
+                OnShiftRefused?.Invoke(blocked);
                 return false;
             }
             if (index < 0 || index >= shiftSlots.Count || index == activeShiftIndex) return false;
-
-            if (turnManager != null && turnManager.currentState != TurnState.PlayerPhase)
-            {
-                Aeternal.UI.ActionLog.Instance?.AddMessage("Can only shift during your turn");
-                return false;
-            }
-
-            if (!playerResources.TryConsumeDF(shiftCost))
-            {
-                Aeternal.UI.ActionLog.Instance?.AddMessage("Not enough Divine Focus to shift");
-                return false;
-            }
+            if (!playerResources.TryConsumeDF(shiftCost)) return false;
 
             // Shift-out of the current deck, swap piles, shift-in to the new deck.
             ApplyShiftEffects(shiftSlots[activeShiftIndex].onShiftOut, "shift-out", shiftSlots[activeShiftIndex].shiftBonus);
@@ -399,6 +430,7 @@ namespace Aeternal.Combat
             string msg = $"Shifted to {slot.name} deck";
             EventBus.RaiseLog(msg);
             Aeternal.UI.ActionLog.Instance?.AddMessage(msg);
+            if (Aeternal.Core.RunManager.Instance != null) Aeternal.Core.RunManager.Instance.Stats.shifts++;
             OnDeckShifted?.Invoke(slot.name);
             return true;
         }

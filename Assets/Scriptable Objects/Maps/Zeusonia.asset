@@ -45,6 +45,8 @@ MonoBehaviour:
     text: "Above the ruins rose the storm-torn peaks of Zeusonia. The god of thunder had claimed the ruler's old lands as his own."
   - speaker: ""
     text: "To break the loop, he must climb, and take back the power of the gods one blessing at a time."
+  - speaker: ""
+    text: "First, the thunder. Climb the peaks, defeat Zeus, and reclaim what was his to command."
   blessingDeck: {fileID: 11400000, guid: 8975974613b6493283f7b0cb14e8068b, type: 2}
   stormShardPool:
   - {fileID: 11400000, guid: 41defe8de1ffb47aaa16304337531c5b, type: 2}
@@ -65,6 +67,7 @@ MonoBehaviour:
   - speaker: ""
     text: "The Storm Shards the ruler had gathered on the climb crackle to life."
   blessingTitle: Blessing of Zeus
+  sealedShiftHint: Defeat Zeus to reclaim thunder
   regionEvent:
     enabled: 1
     afterEncounter: 1

@@ -178,10 +178,26 @@ namespace Aeternal.Combat
                 yield return overlay.FadeBackToGame();
             }
             yield return overlay.PlayDialogue(data.introDialogue);
+            if (data.isBoss) yield return BossEntrance();
             IntroPlaying = false;
 
             // The fight may already be due (a scriptedDeathRound of 1).
             if (data.scriptedDeath && round >= data.scriptedDeathRound) ArmDeath();
+        }
+
+        /// <summary>
+        /// A boss takes the field: its name and title slam in while the region's element bursts
+        /// around it (lightning for Zeus, a wave for Poseidon, embers for Hephaestus) and the
+        /// ground shakes. The fight starts when the card fades.
+        /// </summary>
+        IEnumerator BossEntrance()
+        {
+            var run = RunManager.Instance;
+            var deck = run != null && run.HasActiveRun && run.CurrentMap != null ? run.CurrentMap.blessingDeck : null;
+            Aeternal.FX.CombatFXManager.Instance?.PlayEntrance(deck != null ? deck.deckId : null);
+            Color color = deck != null ? Aeternal.FX.BattlefieldStyle.Load().ThemeFor(deck.deckId).color
+                                       : Aeternal.FX.BattlefieldStyle.Load().stunColor;
+            yield return overlay.ShowWarning(data.displayName.ToUpperInvariant(), data.bossTitle, color, data.bossEntranceSeconds);
         }
 
         void OnDestroy()
@@ -304,6 +320,8 @@ namespace Aeternal.Combat
             {
                 enemy.baseDamage = normalDamage;
                 chargeReleased = false;
+                IntentMarkers.Charged = null;
+                IntentMarkers.SafeSquare = -1;
             }
         }
 
@@ -338,6 +356,8 @@ namespace Aeternal.Combat
                 enemy.baseDamage = Mathf.RoundToInt(normalDamage * data.chargedAttackMultiplier);
                 enemy.SetIntentAOE(hit);
                 chargeReleased = true;
+                IntentMarkers.Charged = data.chargedAttackName;
+                IntentMarkers.SafeSquare = safe;
                 if (hud != null) hud.SetExtraBadge(null, Color.clear);
                 Warn(data.chargedAttackName, data.chargeRelease, style.stunColor, 2.2f);
             }
@@ -368,6 +388,8 @@ namespace Aeternal.Combat
         /// The god falls and blesses the player: its deck awakens with every Storm Shard
         /// collected, and Shifting to it is unlocked. Then on to the next region.
         /// </summary>
+        const float AwakeningPause = 0.9f;
+
         IEnumerator PlayBlessing()
         {
             var run = RunManager.Instance;
@@ -376,6 +398,12 @@ namespace Aeternal.Combat
 
             int shards = run.StormShards.Count;
             var deck = run.ReceiveBlessing();
+            // The power returns the way it was last used: the deck's own Shift flash and sound.
+            if (deck != null)
+            {
+                Aeternal.FX.CombatFXManager.Instance?.PlayAwakening(deck.deckId);
+                yield return new WaitForSeconds(AwakeningPause);
+            }
             var lines = new System.Collections.Generic.List<DialogueLine>(map.blessingNarrative);
             if (deck != null)
             {

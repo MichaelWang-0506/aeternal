@@ -15,7 +15,7 @@ MonoBehaviour:
   id: zeus_storm_step
   title: 
   description: "Move counterclockwise once, then deal 3 lightning damage."
-  artwork: {fileID: -8753283788699527778, guid: d729e7b732e53884f89e85e77bf27f78, type: 3}
+  artwork: {fileID: -8753283788699527778, guid: 32aff43eda69559ba68b7fd09f8aa10c, type: 3}
   costAP: 1
   rarity: 0
   effects:

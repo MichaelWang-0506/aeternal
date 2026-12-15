@@ -15,7 +15,7 @@ MonoBehaviour:
   id: zeus_eye_of_the_storm
   title: 
   description: "Gain Dodge: negate the next enemy attack."
-  artwork: {fileID: -8203469496671543608, guid: e15e9f62914e8144f88031c51b6e62ed, type: 3}
+  artwork: {fileID: -8203469496671543608, guid: 72e6f20db78459be9e8ab4d6a9880cb8, type: 3}
   costAP: 2
   rarity: 2
   effects:

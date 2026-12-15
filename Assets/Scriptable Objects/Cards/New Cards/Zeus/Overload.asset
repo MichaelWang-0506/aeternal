@@ -15,7 +15,7 @@ MonoBehaviour:
   id: zeus_overload
   title: 
   description: "Gain 2 Action Points. Take 3 lightning damage."
-  artwork: {fileID: 7174134151711129313, guid: 777a29a097a86934eb81b9036f867606, type: 3}
+  artwork: {fileID: 7174134151711129313, guid: 902bb602852651188c97cbeb086ae7b5, type: 3}
   costAP: 0
   rarity: 1
   effects:

@@ -16,6 +16,10 @@ namespace Aeternal.FX
     {
         /// <summary>An extra line shown on every struck square (a boss's scripted blow). Null: none.</summary>
         public static string Note;
+        /// <summary>Name of the charged attack being telegraphed this round (a boss's Thunderbolt). Null: none.</summary>
+        public static string Charged;
+        /// <summary>The one square the charged attack spares (0=Up, 1=Right, 2=Down, 3=Left); -1 when none.</summary>
+        public static int SafeSquare = -1;
 
         const int ChevronCount = 3;
         const int BeamOrder = -9;      // over the arena floor, under the tiles
@@ -56,7 +60,7 @@ namespace Aeternal.FX
             return markers;
         }
 
-        void OnDestroy() => Note = null;
+        void OnDestroy() { Note = null; Charged = null; SafeSquare = -1; }
 
         void Build(int direction, SpriteRenderer tile)
         {
@@ -141,20 +145,24 @@ namespace Aeternal.FX
                 var bounds = tiles[i].bounds;
                 float size = bounds.size.x;
 
+                // A charged attack is drawn in its own colour, and the square it spares is marked.
+                bool charged = alive && !string.IsNullOrEmpty(Charged);
+                bool safe = charged && i == SafeSquare && !struck[i];
                 beams[i].enabled = struck[i];
                 if (struck[i])
                 {
-                    var c = style.attackGlowColor;
+                    var c = charged ? style.chargedColor : style.attackGlowColor;
                     c.a = Mathf.Lerp(0.45f, 0.85f, pulse);
                     beams[i].color = c;
                 }
 
-                bool marked = struck[i] || follows[i];
+                bool marked = struck[i] || follows[i] || safe;
                 reticles[i].enabled = marked;
                 if (marked)
                 {
-                    var c = struck[i] ? style.attackBorderColor : style.trackingColor;
-                    c.a = struck[i] ? Mathf.Lerp(0.55f, 0.95f, pulse) : 0.5f;
+                    var c = safe ? style.safeSquareColor : !struck[i] ? style.trackingColor
+                        : charged ? style.chargedColor : style.attackBorderColor;
+                    c.a = struck[i] || safe ? Mathf.Lerp(0.55f, 0.95f, pulse) : 0.5f;
                     reticles[i].color = c;
                     // The mark closes in on a struck square; it sits small and still on one a blow may follow to.
                     float s = struck[i] ? Mathf.Lerp(0.86f, 0.74f, pulse) : 0.62f;
@@ -173,7 +181,7 @@ namespace Aeternal.FX
                     if (!struck[i]) continue;
                     float u = (k + march) / ChevronCount;
                     chevron.transform.position = centre + dir * (from + span * u);
-                    var c = style.attackBorderColor;
+                    var c = charged ? style.chargedColor : style.attackBorderColor;
                     c.a = Mathf.Sin(u * Mathf.PI);   // fades in at the enemy, out at the square
                     chevron.color = c;
                 }
@@ -181,14 +189,17 @@ namespace Aeternal.FX
                 string text = "";
                 if (struck[i])
                 {
+                    if (charged) text = $"<size=75%>{Charged}</size>";
                     if (enemy.Tracking) text = "TRACKS";
                     if (enemy.BurnOnHit > 0) text += (text.Length > 0 ? "\n" : "") + $"+{enemy.BurnOnHit} BURN";
                     if (!string.IsNullOrEmpty(Note)) text += (text.Length > 0 ? "\n" : "") + $"<size=70%>{Note}</size>";
                 }
                 else if (follows[i]) text = "FOLLOWS";
+                else if (safe) text = "SAFE";
                 var tag = tags[i];
                 if (tag.text != text) tag.text = text;
-                tag.color = struck[i] ? style.intentColor : style.trackingColor;
+                tag.color = safe ? style.safeSquareColor : !struck[i] ? style.trackingColor
+                    : charged ? style.chargedColor : style.intentColor;
             }
         }
     }
