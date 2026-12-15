@@ -47,7 +47,8 @@ namespace Aeternal.Map
 
         /// <summary>
         /// Loads the saved run and resumes it: on the map, or at the start of the fight it was
-        /// saved in. Returns false (and deletes the save) if it can't be loaded.
+        /// saved in. Returns false if it can't be loaded; the save is then kept as run.json.damaged
+        /// rather than deleted.
         /// </summary>
         public bool ContinueRun()
         {
@@ -55,7 +56,8 @@ namespace Aeternal.Map
             var run = EnsureRunManager();
             if (data == null || startingMap == null || !run.Restore(data, RunCatalog.Build(startingMap)))
             {
-                Debug.LogWarning("[RunStarter] The saved run couldn't be loaded; it has been discarded.");
+                Debug.LogWarning("[RunStarter] The saved run couldn't be loaded; it has been set aside.");
+                if (data != null) RunSave.SetAside();
                 run.ResetRun();
                 return false;
             }

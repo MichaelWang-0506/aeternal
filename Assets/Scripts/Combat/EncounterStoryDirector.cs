@@ -120,6 +120,13 @@ namespace Aeternal.Combat
             return run != null && run.HasActiveRun ? run.CurrentEncounter : null;
         }
 
+        /// <summary>
+        /// True from the moment a scripted-death enemy readies its killing blow until the blow
+        /// lands: the enemy shrugs off statuses, and Dodge, shields and moving do not save the
+        /// player. Card forecasts read it (Cards/CardForecast).
+        /// </summary>
+        public static bool DeathBlowArmed { get; private set; }
+
         /// <summary>True while the current fight is one the player is meant to lose to the story.</summary>
         public static bool IsScriptedDeathFight
         {
@@ -179,6 +186,7 @@ namespace Aeternal.Combat
 
         void OnDestroy()
         {
+            DeathBlowArmed = false;
             IntroPlaying = false;
             if (enemyHealth != null) enemyHealth.OnHealthChanged -= OnEnemyHealthChanged;
             if (turnManager != null)
@@ -351,6 +359,7 @@ namespace Aeternal.Combat
             if (data.scriptedDeath && !deathShown)
             {
                 deathShown = true;
+                DeathBlowArmed = false;
                 StartCoroutine(PlayEnding());
             }
         }
@@ -405,6 +414,7 @@ namespace Aeternal.Combat
         {
             if (deathArmed) return;
             deathArmed = true;
+            DeathBlowArmed = true;
             TelegraphDeath();
             StartCoroutine(Enrage());
         }

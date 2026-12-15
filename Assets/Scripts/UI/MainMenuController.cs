@@ -40,6 +40,8 @@ namespace Aeternal.UI
         GameObject settingsPanel;
         GameObject creditsPanel;
         GameObject tutorialPanel;
+        // Shown on the New Game choices while a saved run exists.
+        GameObject replaceWarning;
         TMP_Text volumeLabel;
         TMP_Text fullscreenLabel;
 
@@ -156,6 +158,8 @@ namespace Aeternal.UI
             // New Game: where to start. Nothing is forced; each choice says what it skips.
             tutorialPanel = Modal("New Game", root, "NEW GAME");
             var prompt = Column("Rows", tutorialPanel.transform, new Vector2(0f, -40f), 14f);
+            replaceWarning = MakeText(prompt.transform, $"<color=#{ColorUtility.ToHtmlStringRGB(Gold)}>You have a saved run. A new game replaces it.</color>", 30f).gameObject;
+            AddSize(replaceWarning, 700f, 44f);
             MakeButton(prompt.transform, "Prologue\n<size=55%><color=#DDDDDD>the ruler's fall, with a guided first fight</color></size>",
                 () => StartAt(RunStarter.StartPoint.Prologue), primary: true, height: 96f);
             MakeButton(prompt.transform, "Skip Prologue\n<size=55%><color=#DDDDDD>begin in Zeusonia, no tutorial</color></size>",
@@ -168,7 +172,9 @@ namespace Aeternal.UI
 
         void NewGame()
         {
-            if (runStarter != null) ShowPanel(tutorialPanel);
+            if (runStarter == null) return;
+            replaceWarning.SetActive(RunStarter.CanContinue);
+            ShowPanel(tutorialPanel);
         }
 
         void StartAt(RunStarter.StartPoint start)

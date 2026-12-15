@@ -140,7 +140,7 @@ namespace Aeternal.Core
                 {
                     var table = ChronusBonuses.Load();
                     if (table == null) Debug.LogWarning("[ChronusProgress] Resources/ChronusBonuses is missing; there are no Chronus bonuses.");
-                    current = new ChronusProgress(table != null ? table.bonuses : null, ChronusSave.Read(), ChronusSave.Write);
+                    current = new ChronusProgress(table != null ? table.bonuses : null, ChronusSave.Read(), data => ChronusSave.Write(data));
                 }
                 return current;
             }
@@ -153,7 +153,8 @@ namespace Aeternal.Core
 
     /// <summary>
     /// The Chronus file: JSON in Application.persistentDataPath, beside the run save but never
-    /// deleted with it. Written through a temporary file so a crash mid-write keeps the old one.
+    /// deleted with it. Kept through <see cref="SaveFile"/>: a backup of the save before it, and
+    /// an unreadable file set aside instead of lost.
     /// </summary>
     public static class ChronusSave
     {
@@ -161,34 +162,26 @@ namespace Aeternal.Core
 
         static string FilePath => Path.Combine(Application.persistentDataPath, FileName);
 
-        public static void Write(ChronusSaveData data)
-        {
-            try
-            {
-                string temp = FilePath + ".tmp";
-                File.WriteAllText(temp, JsonUtility.ToJson(data, true));
-                if (File.Exists(FilePath)) File.Delete(FilePath);
-                File.Move(temp, FilePath);
-            }
-            catch (Exception e)
-            {
-                Debug.LogError($"[ChronusSave] Couldn't save Chronus's bonuses: {e.Message}");
-            }
-        }
+        /// <summary>Saves the progress. False if it could not be written (the previous file stays).</summary>
+        public static bool Write(ChronusSaveData data) => SaveFile.Write(FilePath, JsonUtility.ToJson(data, true), IsValid);
 
-        /// <summary>The saved progress, or null if there is none or it can't be read.</summary>
+        /// <summary>The saved progress (or the save before it, if the latest can't be read), or null if there is none.</summary>
         public static ChronusSaveData Read()
         {
-            if (!File.Exists(FilePath)) return null;
+            string text = SaveFile.Read(FilePath, IsValid);
+            return text != null ? JsonUtility.FromJson<ChronusSaveData>(text) : null;
+        }
+
+        static bool IsValid(string text)
+        {
             try
             {
-                var data = JsonUtility.FromJson<ChronusSaveData>(File.ReadAllText(FilePath));
-                return data != null && data.version == ChronusSaveData.CurrentVersion ? data : null;
+                var data = JsonUtility.FromJson<ChronusSaveData>(text);
+                return data != null && data.version == ChronusSaveData.CurrentVersion;
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                Debug.LogError($"[ChronusSave] Couldn't read Chronus's bonuses: {e.Message}");
-                return null;
+                return false;
             }
         }
     }

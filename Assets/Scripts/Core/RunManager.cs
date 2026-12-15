@@ -570,12 +570,10 @@ namespace Aeternal.Core
 
         /// <summary>
         /// Writes the run to disk. Saved on the map and as each fight begins (inCombat), so
-        /// continuing puts the player back on the map or restarts that fight.
+        /// continuing puts the player back on the map or restarts that fight. False if there is
+        /// no run or it could not be written (RunSave.LastWriteFailed).
         /// </summary>
-        public void Save(bool inCombat = false)
-        {
-            if (HasActiveRun) RunSave.Write(Capture(inCombat));
-        }
+        public bool Save(bool inCombat = false) => HasActiveRun && RunSave.Write(Capture(inCombat));
 
         /// <summary>The run as save data.</summary>
         public RunSaveData Capture(bool inCombat)
@@ -593,7 +591,7 @@ namespace Aeternal.Core
                 aether = Aether,
                 clearedCount = ClearedCount,
                 currentNodeIndex = CurrentNodeIndex,
-                currentEncounter = CurrentEncounter != null ? CurrentEncounter.name : null,
+                currentEncounter = RunCatalog.EncounterKey(CurrentEncounter),
                 openingShown = OpeningShown,
                 hasMap = Map != null,
                 currentMapNodeId = CurrentMapNodeId,
@@ -615,7 +613,7 @@ namespace Aeternal.Core
                     var saved = new SavedNode
                     {
                         id = node.id, floor = node.floor, order = node.order, type = (int)node.type,
-                        encounter = node.encounter != null ? node.encounter.name : null, visited = node.visited,
+                        encounter = RunCatalog.EncounterKey(node.encounter), visited = node.visited,
                     };
                     saved.next.AddRange(node.next);
                     data.mapNodes.Add(saved);
@@ -645,7 +643,7 @@ namespace Aeternal.Core
             Aether = data.aether;
             ClearedCount = data.clearedCount;
             CurrentNodeIndex = data.currentNodeIndex;
-            CurrentEncounter = catalog.Encounter(data.currentEncounter);
+            CurrentEncounter = catalog.Encounter(data.currentEncounter, map);
             OpeningShown = data.openingShown;
 
             foreach (var cardName in data.runDeck) { var card = catalog.Card(cardName); if (card != null) RunDeck.Add(card); }
@@ -678,7 +676,7 @@ namespace Aeternal.Core
                     var node = new RunMapNode
                     {
                         id = saved.id, floor = saved.floor, order = saved.order, type = (MapNodeType)saved.type,
-                        encounter = catalog.Encounter(saved.encounter), visited = saved.visited,
+                        encounter = catalog.Encounter(saved.encounter, map), visited = saved.visited,
                     };
                     node.next.AddRange(saved.next);
                     nodes.Add(node);

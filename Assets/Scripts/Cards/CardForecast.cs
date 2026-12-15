@@ -50,6 +50,11 @@ namespace Aeternal.Cards
         public int incoming;
         /// <summary>The card gives the player a Dodge.</summary>
         public bool givesDodge;
+        /// <summary>
+        /// A scripted killing blow is readied (EncounterStoryDirector.DeathBlowArmed): it lands
+        /// whatever the card does, and incoming is all the health the player has left.
+        /// </summary>
+        public bool inevitable;
 
         /// <summary>Short upper-case lines for everything else the card does to each side.</summary>
         public readonly List<string> enemyNotes = new List<string>();
@@ -112,6 +117,11 @@ namespace Aeternal.Cards
             var self = new Body(caster);
             var foe = new Body(enemy);
             var enemyStatus = enemy != null ? enemy.GetComponent<StatusManager>() : null;
+            // The story's rules for a fight the player is meant to lose (Combat/EncounterStoryDirector):
+            // the enemy is held at 1 health, and once it readies the killing blow it is immune to
+            // statuses and the player's Dodge fails.
+            bool cannotDie = EncounterStoryDirector.IsScriptedDeathFight;
+            f.inevitable = EncounterStoryDirector.DeathBlowArmed;
 
             foreach (var eff in card.effects)
             {
@@ -162,6 +172,13 @@ namespace Aeternal.Cards
                         break;
                     case EffectType.ApplyStatus:
                         if (eff.statusEffectData == null || !(onSelf || onEnemy)) break;
+                        if (f.inevitable)
+                        {
+                            if (onEnemy) notes.Add("IMMUNE");
+                            else if (eff.statusEffectData.behavior == StatusEffectBehavior.Dodge) notes.Add("DODGE HAS NO EFFECT");
+                            else notes.Add("+" + eff.statusEffectData.statusId.ToUpperInvariant());
+                            break;
+                        }
                         notes.Add("+" + eff.statusEffectData.statusId.ToUpperInvariant());
                         if (onSelf && eff.statusEffectData.behavior == StatusEffectBehavior.Dodge) self.dodge = f.givesDodge = true;
                         break;
@@ -210,13 +227,24 @@ namespace Aeternal.Cards
             }
 
             f.toSquare = square;
+            if (cannotDie && foe.exists && foe.health <= 0)
+            {
+                // Held at 1 health: the last point never comes off.
+                f.enemyHealthLoss = Mathf.Max(0, f.enemyHealthLoss - (1 - foe.health));
+                foe.health = 1;
+            }
             f.enemyDies = foe.exists && foe.health <= 0 && (f.enemyHealthLoss > 0);
 
             // The enemy's telegraphed attack against where the player would then stand.
             var controller = enemy != null ? enemy.GetComponent<EnemyController>() : null;
             bool acts = controller != null && controller.IsAlive && !f.enemyDies
                         && (enemyStatus == null || enemyStatus.CanAct());
-            if (acts && square >= 0)
+            if (f.inevitable)
+            {
+                f.attacked = true;
+                f.incoming = self.health;
+            }
+            else if (acts && square >= 0)
             {
                 bool struck = controller.GetAttackDirections().Contains(square);
                 f.tracked = !struck && controller.Tracking && (square - controller.directionIndex + 4) % 2 == 1;

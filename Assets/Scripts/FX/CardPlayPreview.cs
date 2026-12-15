@@ -208,7 +208,7 @@ namespace Aeternal.FX
 
             // Where the enemy's attack leaves the player after this card.
             var verdictColor = !f.attacked ? style.previewSafeColor : f.incoming > 0 ? style.previewDangerColor : style.previewWarnColor;
-            string verdict = !f.attacked ? "SAFE" : f.incoming <= 0 ? "NO DAMAGE" : f.tracked ? $"TRACKED -{f.incoming}" : $"HIT -{f.incoming}";
+            string verdict = f.inevitable ? "INEVITABLE" : !f.attacked ? "SAFE" : f.incoming <= 0 ? "NO DAMAGE" : f.tracked ? $"TRACKED -{f.incoming}" : $"HIT -{f.incoming}";
 
             bool moves = f.Moves && f.fromSquare >= 0 && f.toSquare >= 0;
             ghost.enabled = glow.enabled = moves;
@@ -253,7 +253,7 @@ namespace Aeternal.FX
             if (f.shield > 0) Line($"+{f.shield} SHIELD", style.shieldBarColor);
             foreach (string note in f.selfNotes) Line($"<size=75%>{note}</size>", style.previewNoteColor);
             if (!moves && f.moveBlocked) Line("MOVE BLOCKED", style.previewWarnColor);
-            bool defends = !moves && f.attacked && (f.shield > 0 || f.givesDodge);
+            bool defends = !moves && f.attacked && (f.shield > 0 || f.givesDodge || (f.inevitable && f.selfNotes.Contains("DODGE HAS NO EFFECT")));
             if (defends) Line(verdict, verdictColor);
             Say(selfTag, selfShade, text.ToString(), new Vector3(playerBounds.center.x, playerBounds.center.y + playerBounds.extents.y * 0.3f, 0f));
             Forecast(playerHealth, f.selfHealthLoss + (moves || defends ? f.incoming : 0));

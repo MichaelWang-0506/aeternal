@@ -39,6 +39,8 @@ namespace Aeternal.DevTools
         string outDir;
         int shotIndex;
         bool autoAdvance;
+        // The first region of the chain (the prologue), for building a save catalog.
+        MapData firstMap;
         float nextAdvance;
         readonly StringBuilder log = new StringBuilder();
         readonly List<string> checks = new List<string>();
@@ -111,6 +113,8 @@ namespace Aeternal.DevTools
             yield return Wait(1.5f);
             yield return Shot("main-menu");
             Check(!RunStarter.CanContinue, "fresh profile: Continue has no save to load");
+            firstMap = FindFirstObjectByType<RunStarter>().startingMap;
+            SaveRecovery();
             // Exact numbers are checked below: enemies aim plainly except in the Tactics check.
             Aeternal.Enemies.EnemyController.TacticsEnabled = false;
             // Bonuses outlive runs: start each playtest from the same three, one level each, so the
@@ -198,6 +202,7 @@ namespace Aeternal.DevTools
             Check(!run.CollectsStormShards, "the Abyss has no sealed deck to collect for");
             yield return ClimbRegion(false, "abyss");
             yield return Shot("abyss-before-boss");
+            ThanatosSave(run);
             int carried = RunManager.Instance != null ? RunManager.Instance.Aether : 0;
             yield return BossFight("Thanatos");
             yield return ChronusPage(carried);
@@ -559,6 +564,7 @@ namespace Aeternal.DevTools
             Check(GameObject.Find("6-Discard Pile") == null && CardUI.PlayInterceptor == null && combat.CanGuard && !combat.IsGameOver,
                   "skipping the tutorial hands the fight back: no slide, cards and Guard unlocked, the fight goes on");
             yield return Shot("tutorial-skipped");
+            yield return DeathsReach(run);
 
             run.ResetRun();
             SceneManager.LoadScene("MainMenu");
@@ -566,6 +572,135 @@ namespace Aeternal.DevTools
             yield return Wait(1f);
             Check(Click("New Game"), "click New Game again");
             yield return Wait(0.6f);
+        }
+
+        /// <summary>
+        /// The prologue's Thanatos (the fight the story has the player lose): it is saved under its
+        /// own id, and once Death's Reach is readied a card's forecast promises no way out: Dodge
+        /// has no effect, a shield does not save the player, statuses do not stick and the enemy
+        /// cannot be killed.
+        /// </summary>
+        IEnumerator DeathsReach(RunManager run)
+        {
+            run.SelectEncounter(run.CurrentMap.encounters.Count - 1);
+            run.LoadCombat();
+            yield return Wait(1f);
+            CombatManager combat = null;
+            yield return Until(() => (combat = FindFirstObjectByType<CombatManager>()) != null && combat.enemy != null
+                                     && combat.deckManager != null && combat.deckManager.hand.Count > 0, 30f, "the prologue's Thanatos fight starts");
+            if (combat == null) yield break;
+            yield return Wait(9f); // intro dialogue, auto-advanced
+            Click("Skip Tutorial"); // the run has cleared nothing, so the guided slides attach here too
+            yield return Wait(0.5f);
+            var encounter = run.CurrentEncounter;
+            Check(encounter.scriptedDeath && run.Capture(true).currentEncounter == "thanatos",
+                  $"the prologue's Thanatos is saved by its id (saved as '{run.Capture(true).currentEncounter}')");
+            Check(!EncounterStoryDirector.DeathBlowArmed, "before Thanatos enrages, his killing blow is not flagged as readied");
+
+            var enemyHealth = combat.enemy.GetComponent<HealthComponent>();
+            enemyHealth.SetCurrentHealth(Mathf.Max(2, Mathf.FloorToInt(enemyHealth.GetMaxHealth() * encounter.scriptedDeathHealthFraction) - 1));
+            yield return Until(() => EncounterStoryDirector.DeathBlowArmed, 10f, "Thanatos readies Death's Reach once he is hurt enough");
+            yield return Wait(8f); // the banner and his line
+            enemyHealth.SetCurrentHealth(2);
+
+            var player = combat.playerHealth.gameObject;
+            int health = combat.playerHealth.getHealth;
+            var cards = UnityEngine.Resources.FindObjectsOfTypeAll<CardData>();
+            CardForecast For(CardData card) => CardForecast.For(card, player, combat.enemy.gameObject, BattlefieldTerrain.Current);
+            bool Status(CardData c, EffectTarget on, bool dodge) => c.effects.Any(e => e != null && e.effectType == EffectType.ApplyStatus
+                && e.target == on && e.statusEffectData != null && (e.statusEffectData.behavior == StatusEffectBehavior.Dodge) == dodge);
+
+            var dodgeCard = cards.FirstOrDefault(c => Status(c, EffectTarget.Self, true));
+            Check(dodgeCard != null, "a Dodge card exists to forecast against Death's Reach");
+            if (dodgeCard != null)
+            {
+                var f = For(dodgeCard);
+                Check(f.inevitable && f.attacked && f.incoming == health && !f.givesDodge && f.selfNotes.Contains("DODGE HAS NO EFFECT"),
+                      $"Death's Reach: {dodgeCard.name} forecasts no escape (inevitable {f.inevitable}, incoming {f.incoming} of {health} HP, notes: {string.Join(", ", f.selfNotes)})");
+            }
+            var shieldCard = cards.FirstOrDefault(c => c.effects.Any(e => e != null && e.effectType == EffectType.AddShield && e.target == EffectTarget.Self));
+            if (shieldCard != null)
+            {
+                var f = For(shieldCard);
+                Check(f.inevitable && f.incoming == health, $"Death's Reach: a shield ({shieldCard.name}) does not lower the forecast blow ({f.incoming} of {health} HP)");
+            }
+            var stunCard = cards.FirstOrDefault(c => Status(c, EffectTarget.Enemy, false));
+            if (stunCard != null)
+            {
+                var f = For(stunCard);
+                Check(f.enemyNotes.Contains("IMMUNE") && !f.enemyNotes.Any(n => n.StartsWith("+")),
+                      $"Death's Reach: a status card ({stunCard.name}) forecasts IMMUNE ({string.Join(", ", f.enemyNotes)})");
+            }
+            var heavy = cards.OrderByDescending(c => c.effects.Where(e => e != null && e.effectType == EffectType.Damage && e.target == EffectTarget.Enemy).Sum(e => e.magnitude)).First();
+            var blow = For(heavy);
+            Check(!blow.enemyDies && blow.enemyHealthLoss == 1, $"Death's Reach: {heavy.name} on Thanatos at 2 HP forecasts -1 and no KILL (-{blow.enemyHealthLoss}, kill {blow.enemyDies})");
+
+            var shown = HandCards().Where(c => c.card.costAP <= combat.playerResources.currentAP)
+                .OrderByDescending(c => Status(c.card, EffectTarget.Self, true))
+                .ThenByDescending(c => c.card.effects.Any(e => e != null && e.effectType == EffectType.Move)).FirstOrDefault();
+            if (shown != null)
+            {
+                shown.OnPointerEnter(null);
+                yield return Wait(0.5f);
+                Check(CardPlayPreview.Current != null && CardPlayPreview.Current.inevitable, $"Death's Reach: hovering {shown.card.name} shows the blow as inevitable");
+                yield return Shot("deaths-reach-preview");
+                shown.OnPointerExit(null);
+            }
+        }
+
+        /// <summary>
+        /// SaveFile on a scratch file in the report folder: the save before the latest is kept as
+        /// a backup and read when the save is damaged or missing, a damaged save is set aside and
+        /// never replaces a good backup, and a write that fails says so and changes nothing.
+        /// </summary>
+        void SaveRecovery()
+        {
+            string path = Path.Combine(outDir, "save-recovery-test.json");
+            bool Valid(string text) => text.StartsWith("{");
+            SaveFile.Delete(path);
+            Check(!SaveFile.Exists(path) && SaveFile.Read(path, Valid) == null, "save recovery: no file reads as no save");
+            Check(SaveFile.Write(path, "{first}", Valid) && SaveFile.Write(path, "{second}", Valid)
+                  && SaveFile.Read(path, Valid) == "{second}" && File.ReadAllText(path + SaveFile.BackupSuffix) == "{first}",
+                  "save recovery: the latest save is read and the one before it is kept as a backup");
+
+            File.WriteAllText(path, "garbage");
+            Check(SaveFile.Read(path, Valid) == "{first}" && !File.Exists(path) && File.ReadAllText(path + SaveFile.DamagedSuffix) == "garbage",
+                  "save recovery: a damaged save falls back to the backup and is kept as .damaged");
+            File.WriteAllText(path, "garbage again");
+            Check(SaveFile.Write(path, "{third}", Valid) && File.ReadAllText(path + SaveFile.BackupSuffix) == "{first}",
+                  "save recovery: writing over a damaged save leaves the good backup alone");
+            File.Delete(path);
+            Check(SaveFile.Exists(path) && SaveFile.Read(path, Valid) == "{first}", "save recovery: a missing save (an interrupted write) reads the backup");
+
+            SaveFile.Write(path, "{fourth}", Valid);
+            string blocked = Path.Combine(outDir, "no-such-folder", "save.json");
+            UnityEngine.Debug.unityLogger.logEnabled = false; // the failure is logged as an error on purpose
+            bool wrote = SaveFile.Write(blocked, "{lost}", Valid);
+            UnityEngine.Debug.unityLogger.logEnabled = true;
+            Check(!wrote && !SaveFile.Exists(blocked) && SaveFile.Read(path, Valid) == "{fourth}", "save recovery: a write that fails reports failure and changes nothing");
+
+            SaveFile.Delete(path);
+            Check(!SaveFile.Exists(path) && File.Exists(path + SaveFile.DamagedSuffix), "save recovery: deleting removes the save and its backup, not the .damaged file");
+            File.Delete(path + SaveFile.DamagedSuffix);
+        }
+
+        /// <summary>
+        /// In the Abyss: the boss node is saved as the rematch's id and restores as the winnable
+        /// Thanatos, and an old save that holds the shared asset name resolves by region.
+        /// </summary>
+        void ThanatosSave(RunManager run)
+        {
+            Check(!EncounterStoryDirector.DeathBlowArmed, "outside the prologue's last fight no killing blow is flagged as readied");
+            var catalog = RunCatalog.Build(firstMap);
+            var boss = run.Map.nodes.First(n => n.type == MapNodeType.Boss);
+            string saved = run.Capture(false).mapNodes.First(n => n.id == boss.id).encounter;
+            var restored = catalog.Encounter(saved, run.CurrentMap);
+            Check(saved == "thanatos_rematch" && restored == boss.encounter && restored != null && !restored.scriptedDeath,
+                  $"an Abyss save stores the boss as '{saved}' and restores the winnable Thanatos (scripted death: {restored?.scriptedDeath})");
+            var byName = catalog.Encounter(boss.encounter.name, run.CurrentMap);
+            var prologue = catalog.Encounter(boss.encounter.name, firstMap);
+            Check(byName == boss.encounter && prologue != null && prologue != byName && prologue.scriptedDeath,
+                  $"an older save holding the name '{boss.encounter.name}' resolves by region: the rematch in the Abyss, the scripted death in the prologue");
         }
 
         static RunMapNode Prefer(List<RunMapNode> options, bool eventFirst = false)
@@ -1391,6 +1526,14 @@ namespace Aeternal.DevTools
             yield return Wait(1.2f);
             Check(RunStarter.CanContinue, "a save exists after leaving to the main menu");
             yield return Shot("main-menu-with-save");
+            // A new game would replace this run: the choices say so, and backing out keeps it.
+            Check(Click("New Game"), "click New Game with a saved run");
+            yield return Wait(0.6f);
+            Check(FindObjectsByType<TMP_Text>(FindObjectsSortMode.None).Any(t => t.text.Contains("A new game replaces it")),
+                  "with a saved run, the New Game choices warn that it will be replaced");
+            yield return Shot("new-game-replace-warning");
+            Check(Click("Back") && RunStarter.CanContinue, "backing out of New Game keeps the saved run");
+            yield return Wait(0.6f);
             Check(Click("Continue"), "click Continue");
             yield return Until(() => MapView() != null && RunManager.Instance != null && RunManager.Instance.HasActiveRun, 20f, "Continue loads the map");
             yield return Wait(1.5f);

@@ -36,7 +36,6 @@ namespace Aeternal.UI
             ("Left click", "Play a card, pick a map node"),
             ("Hover a card", "Enlarge it"),
             ("Z", "Shift to another deck (in battle)"),
-            ("Space", "Shift page: upgrade Shift effects (on the map)"),
             ("X", "Guard: spend AP for a small shield (in battle)"),
             ("Click / Space / Enter", "Continue story text"),
         };
@@ -189,6 +188,7 @@ namespace Aeternal.UI
         static string UnsavedProgress(RunManager run)
         {
             if (run == null) return null;
+            if (RunSave.LastWriteFailed) return "The last save could not be written.\nOn Continue you'll be back at the save before it.";
             if (InFight(run)) return "This fight isn't saved.\nOn Continue it starts over from the beginning.";
             var mapView = FindFirstObjectByType<RegionMapView>();
             if (mapView != null && mapView.Busy) return "What's open on the map isn't finished.\nOn Continue you'll be back before it.";
@@ -199,14 +199,16 @@ namespace Aeternal.UI
         {
             var run = ActiveRun;
             if (run == null) return;
-            if (UnsavedProgress(run) != null)
+            var mapView = FindFirstObjectByType<RegionMapView>();
+            if (InFight(run) || (mapView != null && mapView.Busy))
             {
-                // Saving the middle of a fight or a node isn't supported: the checkpoint stands.
-                Toast(InFight(run) ? "Saved at the start of this fight" : "Saved at your last step on the map");
+                // Saving the middle of a fight or a node isn't supported: the checkpoint stands,
+                // unless writing it failed.
+                Toast(RunSave.LastWriteFailed ? "Couldn't save the game"
+                      : InFight(run) ? "Saved at the start of this fight" : "Saved at your last step on the map");
                 return;
             }
-            run.Save();
-            Toast("Game saved");
+            Toast(run.Save() ? "Game saved" : "Couldn't save the game");
         }
 
         void Toast(string message)
