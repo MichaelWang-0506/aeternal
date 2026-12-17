@@ -23,6 +23,8 @@ namespace Aeternal.UI
     public class PauseMenu : MonoBehaviour
     {
         const float ButtonHeight = 66f;
+        /// <summary>Height of a row on the settings page: ten rows have to fit the box.</summary>
+        const float SettingsRow = 54f;
         const float ToastSeconds = 2.4f;
 
         static readonly Color Gold = new Color(1f, 0.8f, 0.35f, 1f);
@@ -51,6 +53,7 @@ namespace Aeternal.UI
         readonly List<GameObject> pages = new List<GameObject>();
         GameObject saveButton, giveUpButton;
         TMP_Text mainMenuText, quitText;
+        TMP_Text resolutionLabel, speedLabel;
         TMP_Text volumeLabel, fullscreenLabel, musicLabel, effectsLabel, muteLabel, shakeLabel, flashLabel;
         TMP_Text confirmText, confirmYesText;
         Action onConfirm;
@@ -124,7 +127,7 @@ namespace Aeternal.UI
         static void Unfreeze()
         {
             IsPaused = false;
-            Time.timeScale = 1f;
+            Time.timeScale = GameSettings.SpeedScale;
             AudioListener.pause = false;
         }
 
@@ -337,19 +340,23 @@ namespace Aeternal.UI
             settingsPage = Page(dimRect, new Vector2(0f, 0f));
             volumeLabel = Stepper(settingsPage.transform,
                 () => { GameSettings.ChangeVolume(-GameSettings.VolumeStep); RefreshSettings(); },
-                () => { GameSettings.ChangeVolume(GameSettings.VolumeStep); RefreshSettings(); });
+                () => { GameSettings.ChangeVolume(GameSettings.VolumeStep); RefreshSettings(); }, SettingsRow);
             musicLabel = Stepper(settingsPage.transform,
                 () => { GameSettings.ChangeMusic(-GameSettings.VolumeStep); RefreshSettings(); },
-                () => { GameSettings.ChangeMusic(GameSettings.VolumeStep); RefreshSettings(); });
+                () => { GameSettings.ChangeMusic(GameSettings.VolumeStep); RefreshSettings(); }, SettingsRow);
             effectsLabel = Stepper(settingsPage.transform,
                 () => { GameSettings.ChangeEffects(-GameSettings.VolumeStep); RefreshSettings(); },
-                () => { GameSettings.ChangeEffects(GameSettings.VolumeStep); RefreshSettings(); });
-            muteLabel = Label(MakeButton(settingsPage.transform, "", () => { GameSettings.ToggleMute(); RefreshSettings(); }));
+                () => { GameSettings.ChangeEffects(GameSettings.VolumeStep); RefreshSettings(); }, SettingsRow);
+            muteLabel = Label(MakeButton(settingsPage.transform, "", () => { GameSettings.ToggleMute(); RefreshSettings(); }, height: SettingsRow));
+            resolutionLabel = Stepper(settingsPage.transform,
+                () => { GameSettings.StepResolution(-1); RefreshSettings(); },
+                () => { GameSettings.StepResolution(1); RefreshSettings(); }, SettingsRow);
             fullscreenLabel = Label(MakeButton(settingsPage.transform, "", () =>
-                fullscreenLabel.text = GameSettings.FullscreenLabel(GameSettings.ToggleFullscreen())));
-            shakeLabel = Label(MakeButton(settingsPage.transform, "", () => { GameSettings.CycleShake(); RefreshSettings(); }));
-            flashLabel = Label(MakeButton(settingsPage.transform, "", () => { GameSettings.ToggleFlashing(); RefreshSettings(); }));
-            MakeButton(settingsPage.transform, "Back", () => ShowPage(mainPage));
+                fullscreenLabel.text = GameSettings.FullscreenLabel(GameSettings.ToggleFullscreen()), height: SettingsRow));
+            speedLabel = Label(MakeButton(settingsPage.transform, "", () => { GameSettings.CycleSpeed(); RefreshSettings(); }, height: SettingsRow));
+            shakeLabel = Label(MakeButton(settingsPage.transform, "", () => { GameSettings.CycleShake(); RefreshSettings(); }, height: SettingsRow));
+            flashLabel = Label(MakeButton(settingsPage.transform, "", () => { GameSettings.ToggleFlashing(); RefreshSettings(); }, height: SettingsRow));
+            MakeButton(settingsPage.transform, "Back", () => ShowPage(mainPage), height: SettingsRow);
 
             // Controls.
             controlsPage = Page(dimRect, new Vector2(0f, 0f));
@@ -379,7 +386,9 @@ namespace Aeternal.UI
         void RefreshSettings()
         {
             volumeLabel.text = GameSettings.VolumeLabel;
-            fullscreenLabel.text = GameSettings.FullscreenLabel(Screen.fullScreen);
+            fullscreenLabel.text = GameSettings.FullscreenLabel(GameSettings.Fullscreen);
+            resolutionLabel.text = GameSettings.ResolutionLabel;
+            speedLabel.text = GameSettings.SpeedLabel;
             muteLabel.text = GameSettings.MuteLabel;
             musicLabel.text = GameSettings.MusicLabel;
             effectsLabel.text = GameSettings.EffectsLabel;
@@ -415,7 +424,7 @@ namespace Aeternal.UI
         static TMP_Text Label(Button button) => button.GetComponentInChildren<TMP_Text>();
 
         /// <summary>"[-]  label  [+]" row; returns the label.</summary>
-        static TMP_Text Stepper(Transform parent, Action down, Action up)
+        static TMP_Text Stepper(Transform parent, Action down, Action up, float height = ButtonHeight)
         {
             var row = new GameObject("Stepper", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             row.transform.SetParent(parent, false);
@@ -424,14 +433,15 @@ namespace Aeternal.UI
             layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandWidth = layout.childForceExpandHeight = false;
             layout.spacing = 12f;
-            MakeButton(row.transform, "-", down, width: 76f);
+            MakeButton(row.transform, "-", down, width: 76f, height: height);
             var label = MakeText(row.transform, "", 34f);
-            AddSize(label.gameObject, 296f, ButtonHeight);
-            MakeButton(row.transform, "+", up, width: 76f);
+            AddSize(label.gameObject, 296f, height);
+            MakeButton(row.transform, "+", up, width: 76f, height: height);
             return label;
         }
 
-        static Button MakeButton(Transform parent, string label, Action onClick, Color? color = null, float width = 480f)
+        static Button MakeButton(Transform parent, string label, Action onClick, Color? color = null, float width = 480f,
+            float height = ButtonHeight)
         {
             var go = new GameObject(label, typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline));
             go.transform.SetParent(parent, false);
@@ -441,7 +451,7 @@ namespace Aeternal.UI
             edge.effectColor = new Color(Gold.r, Gold.g, Gold.b, plain ? 0.45f : 0.9f);
             edge.effectDistance = new Vector2(2f, -2f);
             Aeternal.FX.UISkin.Frame(go);
-            AddSize(go, width, ButtonHeight);
+            AddSize(go, width, height);
 
             var button = go.GetComponent<Button>();
             var colors = button.colors;

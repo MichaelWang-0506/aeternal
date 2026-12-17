@@ -943,10 +943,31 @@ namespace Aeternal.DevTools
                     Check(GameSettings.Muted != muted && (AudioListener.volume == 0f) == GameSettings.Muted, "mute silences the game and back");
                     Click("Sound:");
                     Check(GameSettings.Muted == muted, "the mute switch returns");
+                    Check(Click("Game Speed:") && GameSettings.SpeedScale > 1f && Time.timeScale == 0f,
+                          $"the pause settings change the game speed ({GameSettings.SpeedLabel}) without unpausing");
                     Click("Back");
                     Click("Resume");
+                    yield return null;
+                    Check(!PauseMenu.IsPaused && Time.timeScale == GameSettings.SpeedScale, $"Resume hands back the chosen speed ({Time.timeScale}x)");
+                    while (GameSettings.SpeedLevel != 0) GameSettings.CycleSpeed();
                     yield return Wait(0.4f);
                     Check(!PauseMenu.IsPaused && Time.timeScale == 1f, "Resume unpauses");
+
+                    // Resolution: one step up and back, where the display has room for it.
+                    var sizes = GameSettings.Resolutions();
+                    var before = GameSettings.Resolution;
+                    Check(sizes.Count > 0 && sizes.TrueForAll(s => s.x <= Screen.currentResolution.width),
+                          $"the offered resolutions fit the display ({string.Join(", ", sizes.Select(s => $"{s.x}x{s.y}"))})");
+                    GameSettings.StepResolution(1);
+                    if (GameSettings.Resolution != before)
+                    {
+                        for (int i = 0; i < 5; i++) yield return null;
+                        Check(Screen.width == GameSettings.Resolution.x && Screen.height == GameSettings.Resolution.y,
+                              $"stepping the resolution resizes the game ({Screen.width}x{Screen.height})");
+                        GameSettings.StepResolution(-1);
+                        for (int i = 0; i < 5; i++) yield return null;
+                        Check(Screen.width == before.x && GameSettings.Resolution == before, $"stepping back restores it ({Screen.width}x{Screen.height})");
+                    }
                 }
 
                 yield return CardPreview(combat);

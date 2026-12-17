@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Aeternal.UI
@@ -14,7 +15,85 @@ namespace Aeternal.UI
         static void ApplySaved()
         {
             ApplyVolume();
+            ApplySpeed();
         }
+
+        const string SpeedKey = "Aeternal.GameSpeed";
+        static readonly float[] Speeds = { 1f, 1.5f, 2f };
+
+        /// <summary>Which game speed is chosen: 0 is normal speed.</summary>
+        public static int SpeedLevel => Mathf.Clamp(PlayerPrefs.GetInt(SpeedKey, 0), 0, Speeds.Length - 1);
+        /// <summary>The time scale the game runs at while nothing pauses or slows it.</summary>
+        public static float SpeedScale => Speeds[SpeedLevel];
+        public static string SpeedLabel => $"Game Speed: {SpeedScale:0.#}x";
+
+        /// <summary>Steps to the next game speed (wrapping round) and saves it.</summary>
+        public static void CycleSpeed()
+        {
+            PlayerPrefs.SetInt(SpeedKey, (SpeedLevel + 1) % Speeds.Length);
+            PlayerPrefs.Save();
+            ApplySpeed();
+        }
+
+        // The pause menu holds time at zero; it hands back SpeedScale when it closes.
+        static void ApplySpeed()
+        {
+            if (!PauseMenu.IsPaused) Time.timeScale = SpeedScale;
+        }
+
+        static readonly Vector2Int[] Sizes =
+        {
+            new Vector2Int(1280, 720), new Vector2Int(1600, 900), new Vector2Int(1920, 1080), new Vector2Int(2560, 1440),
+        };
+        // Screen changes land at the end of the frame, so labels read what was asked for.
+        static Vector2Int requestedSize;
+        static bool requestedFullscreen, requested;
+
+        static void ReadScreen()
+        {
+            if (requested) return;
+            requested = true;
+            requestedSize = new Vector2Int(Screen.width, Screen.height);
+            requestedFullscreen = Screen.fullScreen;
+        }
+
+        /// <summary>The sizes offered on this display: the listed ones that fit it, plus its own.</summary>
+        public static List<Vector2Int> Resolutions()
+        {
+            var display = new Vector2Int(Screen.currentResolution.width, Screen.currentResolution.height);
+            var list = new List<Vector2Int>();
+            foreach (var size in Sizes)
+                if (size.x <= display.x && size.y <= display.y) list.Add(size);
+            if (!list.Contains(display)) list.Add(display);
+            list.Sort((a, b) => a.x.CompareTo(b.x));
+            return list;
+        }
+
+        /// <summary>The resolution in use (or just asked for).</summary>
+        public static Vector2Int Resolution { get { ReadScreen(); return requestedSize; } }
+        public static string ResolutionLabel => $"{Resolution.x} x {Resolution.y}";
+
+        /// <summary>
+        /// Moves to the next larger (direction 1) or smaller (-1) offered resolution, keeping
+        /// fullscreen as it is. Unity remembers the result for the next launch.
+        /// </summary>
+        public static void StepResolution(int direction)
+        {
+            ReadScreen();
+            var list = Resolutions();
+            int index = -1;
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (direction > 0 && list[i].x > requestedSize.x) { index = i; break; }
+                if (direction < 0 && list[i].x < requestedSize.x) index = i;
+            }
+            if (index < 0) return;
+            requestedSize = list[index];
+            Screen.SetResolution(requestedSize.x, requestedSize.y, requestedFullscreen);
+        }
+
+        /// <summary>Whether the game is fullscreen (or was just asked to be).</summary>
+        public static bool Fullscreen { get { ReadScreen(); return requestedFullscreen; } }
 
         const string MuteKey = "Aeternal.Muted";
 
@@ -46,14 +125,15 @@ namespace Aeternal.UI
         }
 
         /// <summary>
-        /// Toggles fullscreen. Screen.fullScreen applies at the end of the frame, so this
-        /// returns the requested state for labels to show.
+        /// Toggles fullscreen at the chosen resolution. It applies at the end of the frame,
+        /// so this returns the requested state for labels to show.
         /// </summary>
         public static bool ToggleFullscreen()
         {
-            bool fullscreen = !Screen.fullScreen;
-            Screen.fullScreen = fullscreen;
-            return fullscreen;
+            ReadScreen();
+            requestedFullscreen = !requestedFullscreen;
+            Screen.SetResolution(requestedSize.x, requestedSize.y, requestedFullscreen);
+            return requestedFullscreen;
         }
 
         const string MusicKey = "Aeternal.MusicVolume";

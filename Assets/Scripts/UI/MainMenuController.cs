@@ -42,10 +42,10 @@ namespace Aeternal.UI
         GameObject tutorialPanel;
         // Shown on the New Game choices while a saved run exists.
         GameObject replaceWarning;
-        /// <summary>Height of a row on the settings page: nine rows have to fit the box.</summary>
-        const float SettingsRow = 52f;
+        /// <summary>Height of a row on the settings page: ten rows have to fit the box.</summary>
+        const float SettingsRow = 44f;
         TMP_Text volumeLabel, musicLabel, effectsLabel, muteLabel, shakeLabel, flashLabel;
-        TMP_Text fullscreenLabel;
+        TMP_Text fullscreenLabel, resolutionLabel, speedLabel;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Bootstrap()
@@ -150,14 +150,17 @@ namespace Aeternal.UI
             MakeButton(menu.transform, "Quit", Quit);
 
             settingsPanel = Modal("Settings", root, "SETTINGS");
-            var settings = Column("Rows", settingsPanel.transform, new Vector2(0f, -45f), 6f);
+            var settings = Column("Rows", settingsPanel.transform, new Vector2(0f, -45f), 5f);
             volumeLabel = Stepper(settings.transform, SettingsRow, () => ChangeVolume(-GameSettings.VolumeStep), () => ChangeVolume(GameSettings.VolumeStep));
             musicLabel = Stepper(settings.transform, SettingsRow, () => { GameSettings.ChangeMusic(-GameSettings.VolumeStep); RefreshSettings(); },
                 () => { GameSettings.ChangeMusic(GameSettings.VolumeStep); RefreshSettings(); });
             effectsLabel = Stepper(settings.transform, SettingsRow, () => { GameSettings.ChangeEffects(-GameSettings.VolumeStep); RefreshSettings(); },
                 () => { GameSettings.ChangeEffects(GameSettings.VolumeStep); RefreshSettings(); Aeternal.Audio.GameAudio.Play(Aeternal.Audio.Sfx.Click); });
             muteLabel = MakeButton(settings.transform, "", () => { GameSettings.ToggleMute(); RefreshSettings(); }, height: SettingsRow).GetComponentInChildren<TMP_Text>();
+            resolutionLabel = Stepper(settings.transform, SettingsRow, () => { GameSettings.StepResolution(-1); RefreshSettings(); },
+                () => { GameSettings.StepResolution(1); RefreshSettings(); });
             fullscreenLabel = MakeButton(settings.transform, "", ToggleFullscreen, height: SettingsRow).GetComponentInChildren<TMP_Text>();
+            speedLabel = MakeButton(settings.transform, "", () => { GameSettings.CycleSpeed(); RefreshSettings(); }, height: SettingsRow).GetComponentInChildren<TMP_Text>();
             shakeLabel = MakeButton(settings.transform, "", () => { GameSettings.CycleShake(); RefreshSettings(); }, height: SettingsRow).GetComponentInChildren<TMP_Text>();
             flashLabel = MakeButton(settings.transform, "", () => { GameSettings.ToggleFlashing(); RefreshSettings(); }, height: SettingsRow).GetComponentInChildren<TMP_Text>();
             MakeButton(settings.transform, "Back", ShowMenu, height: SettingsRow);
@@ -245,7 +248,9 @@ namespace Aeternal.UI
         void RefreshSettings()
         {
             volumeLabel.text = GameSettings.VolumeLabel;
-            fullscreenLabel.text = GameSettings.FullscreenLabel(Screen.fullScreen);
+            fullscreenLabel.text = GameSettings.FullscreenLabel(GameSettings.Fullscreen);
+            resolutionLabel.text = GameSettings.ResolutionLabel;
+            speedLabel.text = GameSettings.SpeedLabel;
             muteLabel.text = GameSettings.MuteLabel;
             musicLabel.text = GameSettings.MusicLabel;
             effectsLabel.text = GameSettings.EffectsLabel;

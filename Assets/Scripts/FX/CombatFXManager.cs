@@ -240,13 +240,14 @@ namespace Aeternal.FX
             const float slow = 0.3f, seconds = 0.9f;
             StartCoroutine(ScreenFlash(new Color(1f, 1f, 1f, 0.6f), 0.5f));
             Shake(impact.BigHitShake * 1.5f);
-            bool slowed = Time.timeScale == 1f;
+            float normal = Aeternal.UI.GameSettings.SpeedScale;
+            bool slowed = Time.timeScale == normal;
             if (slowed) Time.timeScale = slow;
             yield return new WaitForSecondsRealtime(seconds * 0.5f);
             impact.Death(enemySprite);
             Shake(impact.BigHitShake);
             yield return new WaitForSecondsRealtime(seconds * 0.5f);
-            if (slowed && Time.timeScale == slow) Time.timeScale = 1f;
+            if (slowed && Time.timeScale == slow) Time.timeScale = normal;
         }
 
         /// <summary>A refused action (not enough Action Points, stunned): the reason over the player's head.</summary>

@@ -178,7 +178,7 @@ namespace Aeternal.FX
         public void HitStop()
         {
             // Screen shake set to Off also drops the hit-stop: both are jolts some players can't take.
-            if (hitStopping || Time.timeScale != 1f || Aeternal.UI.GameSettings.ShakeScale <= 0f) return;
+            if (hitStopping || Time.timeScale != Aeternal.UI.GameSettings.SpeedScale || Aeternal.UI.GameSettings.ShakeScale <= 0f) return;
             StartCoroutine(HitStopRoutine());
         }
 
@@ -188,7 +188,7 @@ namespace Aeternal.FX
             const float frozen = 0.05f;
             Time.timeScale = frozen;
             yield return new WaitForSecondsRealtime(style.hitStopSeconds);
-            if (Time.timeScale == frozen) Time.timeScale = 1f;
+            if (Time.timeScale == frozen) Time.timeScale = Aeternal.UI.GameSettings.SpeedScale;
             hitStopping = false;
         }
 
