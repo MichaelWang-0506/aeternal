@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Cards.CardData
   id: poseidon_maelstrom
   title: 
-  description: "Cage the enemy in water for 2 rounds: 5 damage at round end, 2 more for each round it holds."
+  description: "Cage the enemy for 2 rounds. +6 water damage with terrain behind it."
   artwork: {fileID: -1522683365619553712, guid: 3b03c5cdfbe25ee09b4d425badf33072, type: 3}
   costAP: 3
   rarity: 2
@@ -31,3 +31,15 @@ MonoBehaviour:
       growthPerRound: 2
     terrainPlacement: 0
     condition: 0
+  - effectType: 0
+    magnitude: 6
+    durationRounds: 0
+    target: 1
+    damageType: 4
+    statusEffectData:
+      statusId: 
+      behavior: 0
+      behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 1

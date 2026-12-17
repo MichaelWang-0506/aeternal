@@ -13,14 +13,12 @@ MonoBehaviour:
   m_Name: SkullSmash
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Cards.CardData
   id: skullSmash
-  description: 'Deal 2 damage.
-
-    Stun the enemy for 1 round.'
+  description: "Deal 5 damage. Stun the enemy for 1 round."
   artwork: {fileID: -8360918984153265580, guid: 76e7dda682773f64ea7c1fa6ec586aaa, type: 3}
   costAP: 2
   effects:
   - effectType: 0
-    magnitude: 2
+    magnitude: 5
     durationRounds: 0
     target: 1
     damageType: 0
@@ -28,12 +26,18 @@ MonoBehaviour:
       statusId: 
       behavior: 0
       behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 0
   - effectType: 8
     magnitude: 1
     durationRounds: 1
     target: 1
-    damageType: 6
+    damageType: 0
     statusEffectData:
       statusId: Blackout
       behavior: 3
       behaviorValue: 0
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 0

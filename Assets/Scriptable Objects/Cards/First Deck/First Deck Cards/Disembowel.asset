@@ -13,11 +13,7 @@ MonoBehaviour:
   m_Name: Disembowel
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Cards.CardData
   id: disembowel
-  description: 'Deal 4 damage.
-
-    Apply 2 Bleed for 3 rounds
-
-    (2 dmg at each round end).'
+  description: "Deal 4 damage. Double the rounds left on the enemy's Bleed."
   artwork: {fileID: 2995835011165631073, guid: cabdf3382f90574439bf9c8011aa04bb, type: 3}
   costAP: 2
   rarity: 2
@@ -28,15 +24,21 @@ MonoBehaviour:
     target: 1
     damageType: 0
     statusEffectData:
-      statusId:
+      statusId: 
       behavior: 0
       behaviorValue: 0
-  - effectType: 8
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 0
+  - effectType: 11
     magnitude: 2
-    durationRounds: 3
+    durationRounds: 0
     target: 1
     damageType: 0
     statusEffectData:
       statusId: Bleeding
       behavior: 1
       behaviorValue: 1
+      growthPerRound: 0
+    terrainPlacement: 0
+    condition: 0

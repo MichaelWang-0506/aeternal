@@ -1362,6 +1362,23 @@ namespace Aeternal.DevTools
                   $"Hemorrhage: 3 Bleed for 3 rounds, no damage to an enemy that was not Bleeding ({bleed?.stacks}, {bleed?.remainingRounds})");
             Play("Hemorrhage");
             Check(enemyHealth.getHealth == hp - 9, $"Hemorrhage deals 5 to an enemy already Bleeding ({hp - enemyHealth.getHealth})");
+            // Starter cards, which Hephaestia's pools do not hold.
+            void PlayById(string id)
+            {
+                var card = UnityEngine.Resources.FindObjectsOfTypeAll<CardData>().FirstOrDefault(c => c.id == id);
+                if (card == null) { Fail($"card {id} is not loaded"); return; }
+                var ctx = new CardContext { caster = player.gameObject, enemy = enemy.gameObject, startSquare = pos.facingIndex };
+                foreach (var effect in card.effects) combat.cardResolver.ResolveEffect(effect, ctx, combat.deckManager);
+            }
+            int bleedRounds = bleed.remainingRounds;
+            hp = enemyHealth.getHealth;
+            PlayById("disembowel");
+            Check(enemyHealth.getHealth == hp - 4 && bleed.remainingRounds == bleedRounds * 2,
+                  $"Disembowel: 4 damage and the Bleed lasts twice as long ({hp - enemyHealth.getHealth}, {bleedRounds} -> {bleed.remainingRounds} rounds)");
+            hp = enemyHealth.getHealth;
+            PlayById("skullSmash");
+            Check(enemyHealth.getHealth == hp - 5 && enemyStatus.HasStatusBehavior(StatusEffectBehavior.Blackout),
+                  $"Skull Smash: 5 damage and a Stun ({hp - enemyHealth.getHealth})");
 
             // Zeus
             Fresh();
@@ -1408,9 +1425,15 @@ namespace Aeternal.DevTools
             player.SetCurrentHealth(player.GetMaxHealth() - 6);
             Play("Healing Spring");
             Check(player.getHealth == player.GetMaxHealth() - 1, "Healing Spring restores 5 health");
+            hp = enemyHealth.getHealth;
             Play("Maelstrom");
             var cage = enemyStatus.GetStatusByBehavior(StatusEffectBehavior.Caged);
-            Check(cage != null && cage.remainingRounds == 2, $"Maelstrom cages the enemy for 2 rounds ({cage?.remainingRounds})");
+            Check(cage != null && cage.remainingRounds == 2 && enemyHealth.getHealth == hp,
+                  $"Maelstrom cages the enemy for 2 rounds, no damage without terrain ({cage?.remainingRounds}, {hp - enemyHealth.getHealth})");
+            Play("Coral Bloom");
+            Play("Maelstrom");
+            Check(enemyHealth.getHealth == hp - 6, $"Maelstrom with terrain behind the enemy deals 6 ({hp - enemyHealth.getHealth})");
+            combat.Terrain.ClearAll();
 
             // Hephaestus
             Fresh();
@@ -1445,9 +1468,12 @@ namespace Aeternal.DevTools
             var enemyStatus = combat.enemy.GetComponent<Aeternal.Status.StatusManager>();
             var health = combat.playerHealth;
             Check(encounter.burnOnHit > 0, $"{encounter.displayName}'s attacks burn (+{encounter.burnOnHit})");
+            // Shield left by the card checks before this soaks up part of the blow.
+            int shield = 0;
             for (int turn = 0; turn < 2 && !combat.IsGameOver; turn++)
             {
                 // The first turn only brings a fresh round, aimed at where the player now stands.
+                shield = health.GetTotalShield();
                 status.RemoveAllStatuses();
                 enemyStatus.RemoveAllStatuses();
                 health.Heal(99);
@@ -1456,8 +1482,8 @@ namespace Aeternal.DevTools
             }
             var burn = status.GetStatusByBehavior(StatusEffectBehavior.Burn);
             int lost = health.GetMaxHealth() - health.getHealth;
-            Check(burn != null && burn.stacks == encounter.burnOnHit && lost == encounter.baseDamage + encounter.burnOnHit,
-                  $"a landed blow burns: {encounter.baseDamage} damage, then {encounter.burnOnHit} Burn at round end (lost {lost}, Burn {burn?.stacks})");
+            Check(burn != null && burn.stacks == encounter.burnOnHit && lost == Mathf.Max(0, encounter.baseDamage - shield) + encounter.burnOnHit,
+                  $"a landed blow burns: {encounter.baseDamage} damage, then {encounter.burnOnHit} Burn at round end (lost {lost} behind {shield} shield, Burn {burn?.stacks})");
             yield return Shot("burning");
             status.RemoveAllStatuses();
         }

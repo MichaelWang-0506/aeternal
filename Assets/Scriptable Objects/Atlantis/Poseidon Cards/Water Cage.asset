@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Aeternal.Cards.CardData
   id: poseidon_water_cage
   title: 
-  description: "Cage the enemy in water for 1 round: 5 damage at round end, 2 more for each round it holds."
+  description: "Cage the enemy for 1 round: 5 damage at round end, +2 per round held."
   artwork: {fileID: -151337346990368438, guid: e45fdf4a583e5128ab1f44d76ef43df4, type: 3}
   costAP: 2
   rarity: 1
